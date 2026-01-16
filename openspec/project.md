@@ -54,6 +54,17 @@ Telegram bot for tracking Unifeeder vessel schedules. Allows users to:
 ### Git Workflow
 [To be defined - consider conventional commits and feature branch workflow]
 
+### Deployment & Operations
+- **VPS Setup**: Ubuntu 20.04+ with systemd service management
+- **Application root**: `/opt/unifeeder_bot/` on production VPS
+- **Python environment**: Isolated virtualenv at `/opt/unifeeder_bot/.venv`
+- **Service user**: `unifeeder` (non-root systemd service)
+- **Secrets management**: `.env` file with `TELEGRAM_TOKEN` (not committed to git)
+- **Data persistence**: JSON files stored in application root
+- **Deployment process**: Manual git pull → run `deploy/deploy.sh` → systemd restart
+- **Logs**: Available via `journalctl -u unifeeder`
+- **Backups**: JSON files in `user_favorites.json` and `user_preferences/` directory
+
 ## Domain Context
 
 ### Unifeeder Vessel Scheduling

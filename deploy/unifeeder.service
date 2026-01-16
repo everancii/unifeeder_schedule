@@ -1,0 +1,19 @@
+[Unit]
+Description=Unifeeder Telegram Bot
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=unifeeder
+WorkingDirectory=/opt/unifeeder_bot
+Environment="PATH=/opt/unifeeder_bot/.venv/bin"
+ExecStart=/opt/unifeeder_bot/.venv/bin/python /opt/unifeeder_bot/bot/unifeeder.py
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
