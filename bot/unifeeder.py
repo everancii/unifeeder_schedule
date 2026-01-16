@@ -35,6 +35,9 @@ user_states = {}
 # Store user preferences
 user_preferences = {}
 
+# Add after other constants
+DEFAULT_TIME_OFFSET = 0
+
 def set_custom_date_range(user_id, start_date, end_date):
     """Store custom date range for a user"""
     if user_id not in user_preferences:
@@ -237,19 +240,36 @@ def create_client():
 
 # Global helper functions
 def escape_markdown_v2(text):
-    if not isinstance(text, str):
-        text = str(text)
+    """Escape special characters for MarkdownV2 format"""
     special_chars = ['_', '*', '[', ']', '(', ')', '~', '`', '>', '#', '+', '-', '=', '|', '{', '}', '.', '!']
-    escaped_text = text
     for char in special_chars:
-        escaped_text = escaped_text.replace(char, f"\\{char}")
-    return escaped_text
+        text = text.replace(char, f'\\{char}')
+    return text
 
-def format_datetime(time_str):
-    """Format datetime string to a more readable format"""
+def format_datetime(time_str, user_id=None):
+    """Format datetime string to a more readable format with time offset"""
     try:
+        # Get user's time offset preference
+        time_offset = 0
+        if user_id:
+            prefs = get_user_preferences(user_id)
+            time_offset = prefs.get('time_offset', DEFAULT_TIME_OFFSET)
+
         # Split the datetime string
         date_part, time_part = time_str.split(' ')
+        
+        # Apply time offset if needed
+        if time_offset != 0:
+            try:
+                # Parse the time
+                time_obj = datetime.strptime(time_part, '%H:%M:%S')
+                # Apply offset
+                time_obj = time_obj + timedelta(hours=time_offset)
+                # Format back to string
+                time_part = time_obj.strftime('%H:%M:%S')
+            except ValueError:
+                # If time parsing fails, keep original time
+                pass
         
         # Escape special characters for MarkdownV2
         date_part = escape_markdown_v2(date_part)
@@ -292,14 +312,14 @@ def calculate_stay_duration(arrival, departure):
         return f"{hours}h {minutes}m" if minutes > 0 else f"{hours}h"
     return f"{minutes}m"
 
-def create_port_info(port_call):
+def create_port_info(port_call, user_id=None):
     message = [
         f"📍 *{escape_markdown_v2(port_call['port_name'])}*",
         f"├ 🌊 Port: `{escape_markdown_v2(port_call['port_code'])}`",
         f"├ 🕒 Schedule:",
-        f"│   • Arrival:  {format_datetime(port_call['arrival'])}",
-        f"│   • Departure: {format_datetime(port_call['departure'])}",
-        f"└ ⏱ Stay: `{calculate_stay_duration(port_call['arrival'], port_call['departure'])}`"
+        f"│   • Arrival:  {format_datetime(port_call['arrival'], user_id)}",
+        f"│   • Departure: {format_datetime(port_call['departure'], user_id)}",
+        f"└ ⏱️ Stay: `{calculate_stay_duration(port_call['arrival'], port_call['departure'])}`"
     ]
     if port_call['terminals']:
         message.append("\n🏭 *Terminal Details:*")
@@ -311,9 +331,9 @@ def create_port_info(port_call):
                 f"┌{'─' * 35}┐\n"
                 f"│ {color} *{escape_markdown_v2(terminal['name'])}*\n"
                 f"│   • Code: `{terminal['code']}`\n"
-                f"│   • Arrival:   {format_datetime(terminal['arrival'])}\n"
-                f"│   • Departure: {format_datetime(terminal['departure'])}\n"
-                f"│   • Stay: `{terminal_stay}`\n"
+                f"│   • Arrival:   {format_datetime(terminal['arrival'], user_id)}\n"
+                f"│   • Departure: {format_datetime(terminal['departure'], user_id)}\n"
+                f"│   • Stay: {terminal_stay}\n"
                 f"└{'─' * 35}┘"
             )
     return "\n".join(message)
@@ -333,6 +353,13 @@ def create_schedule_message(favorite, port_infos, page=0, total_pages=1):
     
     header.append("═" * 35)
     
+    # Add separators between port infos
+    formatted_port_infos = []
+    for i, port_info in enumerate(port_infos):
+        formatted_port_infos.append(port_info)
+        if i < len(port_infos) - 1:  # Don't add separator after the last entry
+            formatted_port_infos.append("\n" + "─" * 35 + "\n")
+    
     footer = []
     if total_pages > 1:
         footer = [
@@ -343,7 +370,7 @@ def create_schedule_message(favorite, port_infos, page=0, total_pages=1):
     return "\n".join(
         header +
         [""] +  # Empty line after header
-        [port_info for port_info in port_infos] +
+        formatted_port_infos +
         (footer if footer else [])
     )
 
@@ -364,10 +391,10 @@ def get_user_preferences(user_id):
                 print(f"DEBUG: Loaded preferences: {prefs}")
                 return prefs
         print(f"DEBUG: No preferences file found for user {user_id}")
-        return {}
+        return {'time_offset': DEFAULT_TIME_OFFSET}  # Add default time offset
     except Exception as e:
         print(f"DEBUG: Error loading preferences: {str(e)}")
-        return {}
+        return {'time_offset': DEFAULT_TIME_OFFSET}
 
 def save_user_preferences(user_id, preferences):
     """Save user preferences to file"""
@@ -389,39 +416,46 @@ def handle_settings_menu(call):
     print(f"DEBUG: Showing settings menu for user {call.message.chat.id}")
     keyboard = telebot.types.InlineKeyboardMarkup()
     
-    # Get current selection
+    # Get current selections
     user_id = call.message.chat.id
     prefs = get_user_preferences(user_id)
     current_days = prefs.get('default_range', '3')
-    print(f"DEBUG: Current days setting: {current_days}")
+    current_offset = prefs.get('time_offset', DEFAULT_TIME_OFFSET)
     
-    # Add buttons with current selection marked
+    # Add schedule range buttons
     keyboard.row(
         telebot.types.InlineKeyboardButton(
             "✅ 3 Days" if current_days == '3' else "3 Days",
             callback_data="settings_range_3"
-        )
-    )
-    keyboard.row(
+        ),
         telebot.types.InlineKeyboardButton(
             "✅ 7 Days" if current_days == '7' else "7 Days",
             callback_data="settings_range_7"
         )
     )
+    
+    # Add time offset button
+    offset_text = f"+{current_offset}" if current_offset >= 0 else str(current_offset)
+    keyboard.row(
+        telebot.types.InlineKeyboardButton(
+            f"🕒 Time Offset ({offset_text})",
+            callback_data="settings_time_offset"
+        )
+    )
+    
     keyboard.row(
         telebot.types.InlineKeyboardButton("🔙 Back", callback_data="main_menu")
     )
     
     try:
-        print(f"DEBUG: Updating settings menu message")
         bot.edit_message_text(
-            "*⚙️ Settings*\nSelect default schedule range:",
+            "⚙️ *Settings*\n"
+            "Select default schedule range or adjust time offset:",
             chat_id=call.message.chat.id,
             message_id=call.message.message_id,
             reply_markup=keyboard,
             parse_mode='MarkdownV2'
         )
-        print(f"DEBUG: Settings menu updated successfully")
     except Exception as e:
         print(f"DEBUG: Error updating settings menu: {str(e)}")
 
@@ -587,7 +621,7 @@ def handle_quick_range(call):
             schedules = get_vessel_schedules(client, vessel_key, {'start': start_date.strftime('%d/%m/%Y'), 'end': end_date.strftime('%d/%m/%Y')})
             
             if schedules:
-                port_infos = [create_port_info(schedule) for schedule in schedules]
+                port_infos = [create_port_info(schedule, call.message.chat.id) for schedule in schedules]
                 message_text = "\n\n".join(port_infos)
                 
                 bot.edit_message_text(
@@ -653,7 +687,7 @@ def handle_schedule(call):
                 # Sort schedules by arrival time
                 unique_schedules.sort(key=lambda x: x['arrival'])
                 
-                port_infos = [create_port_info(schedule) for schedule in unique_schedules]
+                port_infos = [create_port_info(schedule, call.message.chat.id) for schedule in unique_schedules]
                 message_text = "\n\n".join(port_infos)
                 
                 bot.edit_message_text(
@@ -899,11 +933,21 @@ def check_favorite_schedule(message):
     
     with create_client() as client:
         try:
-            # Establish session first
-            client.get('https://schedule.unifeeder.com/Softship.Schedule/default.aspx')
+            # Get user's preferred date range from settings
+            prefs = get_user_preferences(message.chat.id)
+            days = prefs.get('default_range', '3')  # Default to 3 days if not set
             
-            custom_range = get_custom_date_range(message.chat.id)
-            date_range = user_states.get(message.chat.id, {}).get('date_range', custom_range)
+            # Calculate date range
+            today = datetime.now()
+            start_date = today - timedelta(days=1)  # Include yesterday to catch ongoing voyages
+            end_date = today + timedelta(days=int(days))
+            
+            # Format dates for the API
+            date_range = {
+                'start': start_date.strftime('%d/%m/%Y'),
+                'end': end_date.strftime('%d/%m/%Y')
+            }
+            
             schedules = get_vessel_schedules(client, favorite['key'], date_range)
             
             if schedules:
@@ -931,49 +975,46 @@ def check_favorite_schedule(message):
                 # Sort schedules by arrival time
                 unique_schedules.sort(key=lambda x: x['arrival'])
                 
-                # Calculate total pages needed
-                max_ports = 5
-                total_pages = (len(unique_schedules) + max_ports - 1) // max_ports
+                # Create port infos for all schedules
+                port_infos = [create_port_info(schedule, message.chat.id) for schedule in unique_schedules]
+                
+                # Adjust page size based on date range
+                PAGE_SIZE = 3 if days == '7' else 5  # Show fewer entries per page for 7-day view
+                total_pages = (len(port_infos) + PAGE_SIZE - 1) // PAGE_SIZE
                 current_page = 0  # Start with first page
                 
-                # Create message for current page
-                start_idx = current_page * max_ports
-                end_idx = start_idx + max_ports
-                current_schedules = unique_schedules[start_idx:end_idx]
+                # Get the port infos for the current page
+                start_idx = current_page * PAGE_SIZE
+                end_idx = min(start_idx + PAGE_SIZE, len(port_infos))
+                current_port_infos = port_infos[start_idx:end_idx]
                 
-                port_infos = []
-                for port_call in current_schedules:
-                    port_infos.append(create_port_info(port_call))
+                message_text = create_schedule_message(favorite, current_port_infos, current_page, total_pages)
                 
-                # Combine all port_info into the final message
-                message_text = create_schedule_message(favorite, port_infos, current_page, total_pages)
+                keyboard = telebot.types.InlineKeyboardMarkup()
                 
-                # Create navigation keyboard if needed
+                # Add navigation buttons if there are multiple pages
                 if total_pages > 1:
-                    keyboard = telebot.types.InlineKeyboardMarkup()
-                    row = []
-                    
+                    nav_buttons = []
                     if current_page > 0:
-                        row.append(telebot.types.InlineKeyboardButton(
-                            "◀️ Previous",
-                            callback_data=f"schedule_page_{current_page-1}"
-                        ))
-                    
+                        nav_buttons.append(
+                            telebot.types.InlineKeyboardButton("⬅️", callback_data=f"favorite_schedule_page_{current_page-1}")
+                        )
+                    nav_buttons.append(
+                        telebot.types.InlineKeyboardButton(f"📄 {current_page + 1}/{total_pages}", callback_data="noop")
+                    )
                     if current_page < total_pages - 1:
-                        row.append(telebot.types.InlineKeyboardButton(
-                            "Next ▶️",
-                            callback_data=f"schedule_page_{current_page+1}"
-                        ))
-                    
-                    keyboard.row(*row)
-                else:
-                    keyboard = None
+                        nav_buttons.append(
+                            telebot.types.InlineKeyboardButton("➡️", callback_data=f"favorite_schedule_page_{current_page+1}")
+                        )
+                    keyboard.row(*nav_buttons)
                 
-                # Print the message for debugging
-                print("DEBUG - Message to be sent:")
-                print(message_text)
+                keyboard.row(
+                    telebot.types.InlineKeyboardButton("🔄 Refresh", callback_data="menu_check_favorite")
+                )
+                keyboard.row(
+                    telebot.types.InlineKeyboardButton("🏠 Main Menu", callback_data="main_menu")
+                )
                 
-                # Send message with keyboard if available
                 bot.send_message(
                     chat_id=message.chat.id,
                     text=message_text,
@@ -984,26 +1025,47 @@ def check_favorite_schedule(message):
             else:
                 bot.send_message(
                     chat_id=message.chat.id,
-                    text="Sorry, could not fetch schedule. Please try again later.",
-                    parse_mode='MarkdownV2',
-                    disable_web_page_preview=True
+                    text="No schedules found for this vessel in the selected date range\\.",
+                    parse_mode='MarkdownV2'
                 )
         except Exception as e:
-            print(f"Error in check_favorite_schedule: {e}")
-            bot.reply_to(message, "Error fetching schedule. Please try again later.")
+            print(f"Error fetching schedule: {str(e)}")
+            bot.send_message(
+                chat_id=message.chat.id,
+                text="❌ Error fetching vessel schedule\\. Please try again\\.",
+                parse_mode='MarkdownV2'
+            )
 
-@bot.callback_query_handler(func=lambda call: call.data.startswith("schedule_page_"))
-def handle_schedule_page(call):
+@bot.callback_query_handler(func=lambda call: call.data.startswith("favorite_schedule_page_"))
+def handle_favorite_schedule_page(call):
     try:
-        page = int(call.data.split("_")[-1])
-        favorite = get_user_favorite(call.message.chat.id)
+        user_id = call.message.chat.id
+        favorite = get_user_favorite(user_id)
+        
+        if not favorite:
+            bot.answer_callback_query(call.id, "❌ No favorite vessel set")
+            return
+            
+        # Extract page number from callback data
+        current_page = int(call.data.split('_')[-1])
         
         with create_client() as client:
-            # Establish session first
-            client.get('https://schedule.unifeeder.com/Softship.Schedule/default.aspx')
+            # Get user's preferred date range from settings
+            prefs = get_user_preferences(user_id)
+            days = prefs.get('default_range', '3')  # Default to 3 days if not set
             
-            custom_range = get_custom_date_range(call.message.chat.id)
-            date_range = user_states.get(call.message.chat.id, {}).get('date_range', custom_range)
+            # Calculate date range
+            today = datetime.now()
+            start_date = today - timedelta(days=1)  # Include yesterday to catch ongoing voyages
+            end_date = today + timedelta(days=int(days))
+            
+            # Format dates for the API
+            date_range = {
+                'start': start_date.strftime('%d/%m/%Y'),
+                'end': end_date.strftime('%d/%m/%Y')
+            }
+            
+            # Get schedules
             schedules = get_vessel_schedules(client, favorite['key'], date_range)
             
             if schedules:
@@ -1031,66 +1093,61 @@ def handle_schedule_page(call):
                 # Sort schedules by arrival time
                 unique_schedules.sort(key=lambda x: x['arrival'])
                 
-                max_ports = 5
-                total_pages = (len(unique_schedules) + max_ports - 1) // max_ports
+                # Create port infos for all schedules
+                port_infos = [create_port_info(schedule, user_id) for schedule in unique_schedules]
                 
-                if page < 0 or page >= total_pages:
-                    bot.answer_callback_query(call.id, "Invalid page")
-                    return
+                # Adjust page size based on date range
+                PAGE_SIZE = 3 if days == '7' else 5  # Show fewer entries per page for 7-day view
+                total_pages = (len(port_infos) + PAGE_SIZE - 1) // PAGE_SIZE
                 
-                # Create message for current page
-                start_idx = page * max_ports
-                end_idx = start_idx + max_ports
-                current_schedules = unique_schedules[start_idx:end_idx]
+                # Ensure current page is within bounds
+                current_page = max(0, min(current_page, total_pages - 1))
                 
-                port_infos = []
-                for port_call in current_schedules:
-                    port_infos.append(create_port_info(port_call))
+                # Get the port infos for the current page
+                start_idx = current_page * PAGE_SIZE
+                end_idx = min(start_idx + PAGE_SIZE, len(port_infos))
+                current_port_infos = port_infos[start_idx:end_idx]
                 
-                # Combine all port_info into the final message
-                message_text = create_schedule_message(favorite, port_infos, page, total_pages)
+                message_text = create_schedule_message(favorite, current_port_infos, current_page, total_pages)
                 
-                # Create navigation keyboard if needed
                 keyboard = telebot.types.InlineKeyboardMarkup()
-                row = []
                 
-                if page > 0:
-                    row.append(telebot.types.InlineKeyboardButton(
-                        "◀️ Previous",
-                        callback_data=f"schedule_page_{page-1}"
-                    ))
+                # Add navigation buttons if there are multiple pages
+                if total_pages > 1:
+                    nav_buttons = []
+                    if current_page > 0:
+                        nav_buttons.append(
+                            telebot.types.InlineKeyboardButton("⬅️", callback_data=f"favorite_schedule_page_{current_page-1}")
+                        )
+                    nav_buttons.append(
+                        telebot.types.InlineKeyboardButton(f"📄 {current_page + 1}/{total_pages}", callback_data="noop")
+                    )
+                    if current_page < total_pages - 1:
+                        nav_buttons.append(
+                            telebot.types.InlineKeyboardButton("➡️", callback_data=f"favorite_schedule_page_{current_page+1}")
+                        )
+                    keyboard.row(*nav_buttons)
                 
-                if page < total_pages - 1:
-                    row.append(telebot.types.InlineKeyboardButton(
-                        "Next ▶️",
-                        callback_data=f"schedule_page_{page+1}"
-                    ))
+                keyboard.row(
+                    telebot.types.InlineKeyboardButton("🔄 Refresh", callback_data="menu_check_favorite")
+                )
+                keyboard.row(
+                    telebot.types.InlineKeyboardButton("🏠 Main Menu", callback_data="main_menu")
+                )
                 
-                keyboard.row(*row)
-                
-                # Edit message with new page
                 bot.edit_message_text(
-                    chat_id=call.message.chat.id,
+                    message_text,
+                    chat_id=user_id,
                     message_id=call.message.message_id,
-                    text=message_text,
                     parse_mode='MarkdownV2',
-                    disable_web_page_preview=True,
                     reply_markup=keyboard
                 )
             else:
-                bot.answer_callback_query(call.id, "Failed to fetch schedule")
+                bot.answer_callback_query(call.id, "❌ No schedules found")
+                
     except Exception as e:
-        print(f"Error in handle_schedule_page: {e}")
-        bot.answer_callback_query(call.id, "Error processing request")
-
-def reset_custom_date_range(user_id):
-    """Reset custom date range for a user"""
-    if user_id in user_preferences:
-        if 'date_range' in user_preferences[user_id]:
-            del user_preferences[user_id]['date_range']
-    if user_id in user_states:
-        if 'date_range' in user_states[user_id]:
-            del user_states[user_id]['date_range']
+        print(f"Error in handle_favorite_schedule_page: {str(e)}")
+        bot.answer_callback_query(call.id, "❌ Error loading page")
 
 @bot.message_handler(commands=['setrange'])
 def set_range_command(message):
@@ -1197,7 +1254,7 @@ def handle_range_callback(call):
                     # Sort schedules by arrival time
                     unique_schedules.sort(key=lambda x: x['arrival'])
                     
-                    port_infos = [create_port_info(schedule) for schedule in unique_schedules]
+                    port_infos = [create_port_info(schedule, chat_id) for schedule in unique_schedules]
                     message_text = create_schedule_message(favorite, port_infos)
                     
                     bot.edit_message_text(
@@ -1235,8 +1292,8 @@ def handle_custom_dates(message):
         # Store the date range
         user_states[chat_id] = {
             'date_range': {
-                'start': start_date,
-                'end': end_date,
+                'start': start_date.strftime('%d/%m/%Y'),
+                'end': end_date.strftime('%d/%m/%Y'),
                 'type': 'Custom range'
             }
         }
@@ -1304,13 +1361,9 @@ def handle_check_favorite(call):
     
     with create_client() as client:
         try:
-            print(f"DEBUG: Fetching schedule for vessel {favorite['key']}")
-            client.get('https://schedule.unifeeder.com/Softship.Schedule/default.aspx')
-            
             # Get user's preferred date range from settings
             prefs = get_user_preferences(user_id)
             days = prefs.get('default_range', '3')  # Default to 3 days if not set
-            print(f"DEBUG: Using {days} days range from settings")
             
             # Calculate date range
             today = datetime.now()
@@ -1322,11 +1375,9 @@ def handle_check_favorite(call):
                 'start': start_date.strftime('%d/%m/%Y'),
                 'end': end_date.strftime('%d/%m/%Y')
             }
-            print(f"DEBUG: Date range: {date_range}")
             
             # Get schedules using scrap.py's function
             schedules = get_vessel_schedules(client, favorite['key'], date_range)
-            print(f"DEBUG: Retrieved {len(schedules) if schedules else 0} schedules")
             
             if schedules:
                 # Remove duplicates based on all port and terminal data
@@ -1353,10 +1404,39 @@ def handle_check_favorite(call):
                 # Sort schedules by arrival time
                 unique_schedules.sort(key=lambda x: x['arrival'])
                 
-                port_infos = [create_port_info(schedule) for schedule in unique_schedules]
-                message_text = create_schedule_message(favorite, port_infos)
+                # Create port infos for all schedules
+                port_infos = [create_port_info(schedule, user_id) for schedule in unique_schedules]
+                
+                # Split port infos into pages of 5 entries each
+                PAGE_SIZE = 5
+                total_pages = (len(port_infos) + PAGE_SIZE - 1) // PAGE_SIZE
+                current_page = 0
+                
+                # Get the port infos for the current page
+                start_idx = current_page * PAGE_SIZE
+                end_idx = min(start_idx + PAGE_SIZE, len(port_infos))
+                current_port_infos = port_infos[start_idx:end_idx]
+                
+                message_text = create_schedule_message(favorite, current_port_infos, current_page, total_pages)
                 
                 keyboard = telebot.types.InlineKeyboardMarkup()
+                
+                # Add navigation buttons if there are multiple pages
+                if total_pages > 1:
+                    nav_buttons = []
+                    if current_page > 0:
+                        nav_buttons.append(
+                            telebot.types.InlineKeyboardButton("⬅️", callback_data=f"favorite_schedule_page_{current_page-1}")
+                        )
+                    nav_buttons.append(
+                        telebot.types.InlineKeyboardButton(f"📄 {current_page + 1}/{total_pages}", callback_data="noop")
+                    )
+                    if current_page < total_pages - 1:
+                        nav_buttons.append(
+                            telebot.types.InlineKeyboardButton("➡️", callback_data=f"favorite_schedule_page_{current_page+1}")
+                        )
+                    keyboard.row(*nav_buttons)
+                
                 keyboard.row(
                     telebot.types.InlineKeyboardButton("🔄 Refresh", callback_data="menu_check_favorite")
                 )
@@ -1462,6 +1542,88 @@ def add_favorite_command(message):
     except Exception as e:
         print(f"Error in add_favorite_command: {e}")
         bot.reply_to(message, "❌ Error adding favorite. Please try again.")
+
+def reset_custom_date_range(user_id):
+    """Reset custom date range for a user"""
+    if user_id in user_preferences:
+        if 'date_range' in user_preferences[user_id]:
+            del user_preferences[user_id]['date_range']
+    if user_id in user_states:
+        if 'date_range' in user_states[user_id]:
+            del user_states[user_id]['date_range']
+
+@bot.callback_query_handler(func=lambda call: call.data == "settings_time_offset")
+def handle_time_offset_menu(call):
+    """Show time offset selection menu"""
+    keyboard = telebot.types.InlineKeyboardMarkup()
+    
+    user_id = call.message.chat.id
+    prefs = get_user_preferences(user_id)
+    current_offset = prefs.get('time_offset', DEFAULT_TIME_OFFSET)
+    
+    # Add offset buttons in rows of 3
+    offsets = list(range(-10, 11))  # -10 to +10
+    for i in range(0, len(offsets), 3):
+        row = []
+        for offset in offsets[i:i+3]:
+            offset_text = f"+{offset}" if offset >= 0 else str(offset)
+            selected = '✅ ' if offset == current_offset else ''
+            row.append(
+                telebot.types.InlineKeyboardButton(
+                    f"{selected}{offset_text}",
+                    callback_data=f"offset_{offset}"
+                )
+            )
+        keyboard.row(*row)
+    
+    keyboard.row(
+        telebot.types.InlineKeyboardButton("🔙 Back to Settings", callback_data="menu_settings")
+    )
+    
+    current_offset_text = f"+{current_offset}" if current_offset >= 0 else str(current_offset)
+    escaped_offset_text = escape_markdown_v2(current_offset_text)
+    
+    message_text = (
+        "🕒 *Time Offset Settings*\n"
+        f"Current offset: {escaped_offset_text} hours\n\n"
+        "Select time offset:"
+    )
+    
+    bot.edit_message_text(
+        message_text,
+        chat_id=call.message.chat.id,
+        message_id=call.message.message_id,
+        reply_markup=keyboard,
+        parse_mode='MarkdownV2'
+    )
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith("offset_"))
+def handle_offset_selection(call):
+    """Handle time offset selection"""
+    try:
+        user_id = call.message.chat.id
+        offset = int(call.data.split('_')[1])
+        
+        # Save the selection
+        prefs = get_user_preferences(user_id)
+        prefs['time_offset'] = offset
+        save_user_preferences(user_id, prefs)
+        
+        # Show confirmation and return to offset menu
+        offset_text = f"+{offset}" if offset >= 0 else str(offset)
+        bot.answer_callback_query(
+            call.id,
+            f"✅ Time offset set to {offset_text} hours",
+            show_alert=True
+        )
+        handle_time_offset_menu(call)
+    except Exception as e:
+        print(f"DEBUG: Error setting time offset: {str(e)}")
+        bot.answer_callback_query(
+            call.id,
+            "⚠️ Error updating time offset",
+            show_alert=True
+        )
 
 def main():
     """Start the bot."""

@@ -101,6 +101,17 @@ def parse_schedule_data(raw_data):
 def get_vessel_schedules(client, vessel_key, date_range=None, cookies=None):
     """Get schedules for a specific vessel"""
     try:
+        # First establish a session by visiting the main page
+        main_page_url = 'https://schedule.unifeeder.com/Softship.Schedule/default.aspx'
+        main_page_response = client.get(main_page_url)
+        
+        if main_page_response.status_code != 200:
+            print(f"Error accessing main page: {main_page_response.status_code}")
+            return None
+            
+        # Get ASP.NET session cookie
+        cookies = main_page_response.cookies
+        
         ajax_url = 'https://schedule.unifeeder.com/Softship.Schedule/WebServices/VoyageInfoService.asmx/GetVoyagesByVesselAndDepartureDateSpan'
         
         # Use current date
@@ -143,13 +154,16 @@ def get_vessel_schedules(client, vessel_key, date_range=None, cookies=None):
             'Content-Type': 'application/json; charset=UTF-8',
             'Origin': 'https://schedule.unifeeder.com',
             'Referer': 'https://schedule.unifeeder.com/Softship.Schedule/default.aspx',
-            'X-Requested-With': 'XMLHttpRequest'
+            'X-Requested-With': 'XMLHttpRequest',
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
         }
         
+        # Make the API request with cookies from the main page
         response = client.post(
             ajax_url,
             json=data,
             headers=headers,
+            cookies=cookies,
             timeout=30.0
         )
         
