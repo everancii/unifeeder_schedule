@@ -283,6 +283,17 @@ def format_datetime(time_str, user_id=None):
     except:
         return escape_markdown_v2(time_str)
 
+def calculate_separator_width(text_lines):
+    """Calculate dynamic separator width based on longest line"""
+    max_length = 0
+    for line in text_lines:
+        # Remove markdown formatting for accurate length
+        clean_line = line.replace('*', '').replace('`', '').replace('│', '').replace('•', '').strip()
+        if len(clean_line) > max_length:
+            max_length = len(clean_line)
+    # Minimum width of 20, maximum of 50 for readability
+    return max(20, min(max_length, 50))
+
 def calculate_stay_duration(arrival, departure):
     formats = ["%Y-%m-%d %H:%M:%S", "%d-%b-%Y %H:%M", "%d-%b-%Y%H:%M"]
     arr = dep = None
@@ -327,14 +338,27 @@ def create_port_info(port_call, user_id=None):
         for i, terminal in enumerate(port_call['terminals']):
             color = colors[i % len(colors)]
             terminal_stay = calculate_stay_duration(terminal['arrival'], terminal['departure'])
+            
+            # Build terminal info lines for width calculation
+            terminal_lines = [
+                f"{color} *{escape_markdown_v2(terminal['name'])}*",
+                f"• Code: `{terminal['code']}`",
+                f"• Arrival:   {format_datetime(terminal['arrival'], user_id)}",
+                f"• Departure: {format_datetime(terminal['departure'], user_id)}",
+                f"• Stay: {terminal_stay}"
+            ]
+            
+            # Calculate dynamic separator width
+            sep_width = calculate_separator_width(terminal_lines)
+            
             message.append(
-                f"┌{'─' * 35}┐\n"
+                f"┌{'─' * sep_width}┐\n"
                 f"│ {color} *{escape_markdown_v2(terminal['name'])}*\n"
                 f"│   • Code: `{terminal['code']}`\n"
                 f"│   • Arrival:   {format_datetime(terminal['arrival'], user_id)}\n"
                 f"│   • Departure: {format_datetime(terminal['departure'], user_id)}\n"
                 f"│   • Stay: {terminal_stay}\n"
-                f"└{'─' * 35}┘"
+                f"└{'─' * sep_width}┘"
             )
     return "\n".join(message)
 
@@ -422,11 +446,15 @@ def handle_settings_menu(call):
     current_days = prefs.get('default_range', '3')
     current_offset = prefs.get('time_offset', DEFAULT_TIME_OFFSET)
     
-    # Add schedule range buttons
+    # Add schedule range buttons (including 2-day option)
     keyboard.row(
         telebot.types.InlineKeyboardButton(
             "✅ 3 Days" if current_days == '3' else "3 Days",
             callback_data="settings_range_3"
+        ),
+        telebot.types.InlineKeyboardButton(
+            "✅ 2 Days" if current_days == '2' else "2 Days",
+            callback_data="settings_range_2"
         ),
         telebot.types.InlineKeyboardButton(
             "✅ 7 Days" if current_days == '7' else "7 Days",
