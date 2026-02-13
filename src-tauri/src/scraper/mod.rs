@@ -2,6 +2,8 @@
 // Contains data structures for vessel schedules from Unifeeder API
 
 use http::header;
+use log;
+use regex::Regex;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -229,4 +231,169 @@ pub struct PortCall {
 pub struct VesselSchedule {
     pub vessel: Vessel,
     pub port_calls: Vec<PortCall>,
+}
+
+/// Parse raw vessel data from API response into Vec<Vessel>
+/// 
+/// Input: raw JSON string from API response (or a JSON value containing the 'd' field)
+/// The function extracts vessel entries using regex patterns from the Python bot
+pub fn parse_vessel_data(raw_data: &str) -> Result<Vec<Vessel>, ScraperError> {
+    // Try to parse as JSON and extract the 'd' field
+    let json_str = if let Ok(value) = serde_json::from_str::<serde_json::Value>(raw_data) {
+        // If it's a JSON object with 'd' field, extract it
+        if let Some(d) = value.get("d") {
+            d.to_string()
+        } else {
+            raw_data.to_string()
+        }
+    } else {
+        raw_data.to_string()
+    };
+    
+    // Clean up the malformed JSON string
+    let json_str = json_str
+        .replace("\\r\\n", "")
+        .replace("\r\n", "");
+    
+    // Vessel entry pattern from Python bot
+    let vessel_pattern = Regex::new(r#"\{\"Key\"\s*:\s*\"([^\"]+)\",\s*\"Value\"\s*:\s*\[(\"[^\"]+\",\s*\"[^\"]+\")\]\}"#)
+        .map_err(|e| ScraperError::ParseError(format!("Invalid vessel regex: {}", e)))?;
+    
+    let mut vessels = Vec::new();
+    
+    for entry in vessel_pattern.captures_iter(&json_str) {
+        let key_match = entry.get(1);
+        let values_match = entry.get(2);
+        
+        if let (Some(key), Some(values)) = (key_match, values_match) {
+            let key = key.as_str().to_string();
+            
+            // Extract values from the array [name, display_name]
+            let values_str = values.as_str();
+            let value_pattern = Regex::new(r#"\"([^\"]+)\""#)
+                .map_err(|e| ScraperError::ParseError(format!("Invalid value regex: {}", e)))?;
+            
+            let values: Vec<&str> = value_pattern
+                .captures_iter(values_str)
+                .filter_map(|cap| cap.get(1).map(|m| m.as_str()))
+                .collect();
+            
+            if values.is_empty() {
+                log::warn!("Vessel entry missing values: key={}", key);
+                continue;
+            }
+            
+            let name = values[0].to_string();
+            let display_name = values.get(1).unwrap_or(&values[0]).to_string();
+            
+            vessels.push(Vessel {
+                key,
+                name,
+                display_name,
+            });
+        }
+    }
+    
+    if vessels.is_empty() {
+        log::warn!("No vessels found in response data");
+    }
+    
+    log::info!("Parsed {} vessels from response", vessels.len());
+    Ok(vessels)
+}
+
+/// Parse raw schedule data from API response into Vec<PortCall>
+/// 
+/// Input: raw JSON string from API response
+/// Extracts port calls and their terminals using regex patterns from the Python bot
+pub fn parse_schedule_data(raw_data: &str) -> Result<Vec<PortCall>, ScraperError> {
+    // Try to parse as JSON and extract the 'd' field
+    let data_str = if let Ok(value) = serde_json::from_str::<serde_json::Value>(raw_data) {
+        if let Some(d) = value.get("d") {
+            d.to_string()
+        } else {
+            raw_data.to_string()
+        }
+    } else {
+        raw_data.to_string()
+    };
+    
+    // Clean up the data first
+    let data_str = data_str.replace("\\r\\n", "").replace("\r\n", "");
+    
+    // Port call pattern from Python bot
+    let port_pattern = Regex::new(
+        r#"\{\"PortCode\"\s*:\s*\"([^\"]+)\",\s*\"PortName\"\s*:\s*\"([^\"]+)\",\s*\"PortCallId\"\s*:\s*\"?(\d+)\"?,\s*\"ArrivalDate\"\s*:\s*\"([^\"]+)\",\s*\"ArrivalTime\"\s*:\s*\"([^\"]+)\",\s*\"SailingDate\"\s*:\s*\"([^\"]+)\",\s*\"SailingTime\"\s*:\s*\"([^\"]+)\".*?\"TypeDescription\"\s*:\s*\"([^\"]*)\",\s*\"Terminals\"\s*:\s*\[(.*?)\]"#
+    ).map_err(|e| ScraperError::ParseError(format!("Invalid port call regex: {}", e)))?;
+    
+    let terminal_pattern = Regex::new(
+        r#"\{\"Code\"\s*:\s*\"([^\"]+)\",\s*\"Name\"\s*:\s*\"([^\"]+)\",\s*\"ArrivalDate\"\s*:\s*\"([^\"]+)\",\s*\"ArrivalTime\"\s*:\s*\"([^\"]+)\",\s*\"DepartureDate\"\s*:\s*\"([^\"]+)\",\s*\"DepartureTime\"\s*:\s*\"([^\"]+)\""#
+    ).map_err(|e| ScraperError::ParseError(format!("Invalid terminal regex: {}", e)))?;
+    
+    let mut port_calls = Vec::new();
+    
+    for match_result in port_pattern.captures_iter(&data_str) {
+        let port_code = match_result.get(1).map(|m| m.as_str()).unwrap_or("");
+        let port_name = match_result.get(2).map(|m| m.as_str()).unwrap_or("");
+        let port_call_id = match_result.get(3).map(|m| m.as_str()).unwrap_or("");
+        let arrival_date = match_result.get(4).map(|m| m.as_str()).unwrap_or("");
+        let arrival_time = match_result.get(5).map(|m| m.as_str()).unwrap_or("");
+        let sailing_date = match_result.get(6).map(|m| m.as_str()).unwrap_or("");
+        let sailing_time = match_result.get(7).map(|m| m.as_str()).unwrap_or("");
+        let type_desc = match_result.get(8).map(|m| m.as_str()).unwrap_or("");
+        let terminals_str = match_result.get(9).map(|m| m.as_str()).unwrap_or("");
+        
+        // Skip if any required fields are missing
+        if port_code.is_empty() || port_name.is_empty() || arrival_date.is_empty() 
+            || arrival_time.is_empty() || sailing_date.is_empty() || sailing_time.is_empty() 
+            || arrival_date == "null" || sailing_date == "null" {
+            log::warn!(
+                "Skipping port call with missing required fields: port_code={}, port_name={}, arrival_date={}, sailing_date={}",
+                port_code, port_name, arrival_date, sailing_date
+            );
+            continue;
+        }
+        
+        // Parse terminals
+        let mut terminals = Vec::new();
+        
+        for terminal_match in terminal_pattern.captures_iter(terminals_str) {
+            let code = terminal_match.get(1).map(|m| m.as_str()).unwrap_or("");
+            let name = terminal_match.get(2).map(|m| m.as_str()).unwrap_or("");
+            let t_arrival_date = terminal_match.get(3).map(|m| m.as_str()).unwrap_or("");
+            let t_arrival_time = terminal_match.get(4).map(|m| m.as_str()).unwrap_or("");
+            let t_departure_date = terminal_match.get(5).map(|m| m.as_str()).unwrap_or("");
+            let t_departure_time = terminal_match.get(6).map(|m| m.as_str()).unwrap_or("");
+            
+            // Only add terminal if it has required fields
+            if !code.is_empty() && !name.is_empty() {
+                terminals.push(Terminal {
+                    code: code.to_string(),
+                    name: name.to_string(),
+                    arrival: format!("{} {}", t_arrival_date, t_arrival_time),
+                    departure: format!("{} {}", t_departure_date, t_departure_time),
+                });
+            }
+        }
+        
+        let port_call = PortCall {
+            port_code: port_code.to_string(),
+            port_name: port_name.to_string(),
+            port_call_id: port_call_id.to_string(),
+            arrival: format!("{} {}", arrival_date, arrival_time),
+            departure: format!("{} {}", sailing_date, sailing_time),
+            call_type: type_desc.to_string(),
+            terminals,
+        };
+        
+        port_calls.push(port_call);
+    }
+    
+    if port_calls.is_empty() {
+        log::warn!("No port calls found in schedule data");
+    } else {
+        log::info!("Parsed {} port calls from schedule data", port_calls.len());
+    }
+    
+    Ok(port_calls)
 }
