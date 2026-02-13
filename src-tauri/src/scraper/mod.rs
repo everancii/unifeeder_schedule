@@ -8,6 +8,33 @@ use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+/// Perform an HTTP request with retry logic
+/// - Up to 3 attempts
+/// - Exponential backoff: 1s, 2s, 4s delays
+/// - Returns None on all failures (matching Python behavior)
+#[allow(dead_code)]
+pub async fn with_retry<F, T, E, Fut>(mut operation: F) -> Option<T>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<T, E>>,
+    E: std::fmt::Debug,
+{
+    let delays = [1u64, 2, 4]; // seconds
+    
+    for attempt in 0..3 {
+        match operation().await {
+            Ok(result) => return Some(result),
+            Err(e) => {
+                log::warn!("Request attempt {} failed: {:?}", attempt + 1, e);
+                if attempt < 2 {
+                    tokio::time::sleep(tokio::time::Duration::from_secs(delays[attempt])).await;
+                }
+            }
+        }
+    }
+    None
+}
+
 /// Error type for scraper operations
 #[derive(Debug, Error)]
 pub enum ScraperError {
@@ -41,64 +68,103 @@ impl UnifeederClient {
     }
 
     /// Establish session by visiting the main page to get ASP.NET session cookie
+    /// Includes retry logic with exponential backoff
     pub async fn establish_session(&self) -> Result<(), ScraperError> {
         let main_url = format!("{}/Softship.Schedule/default.aspx", self.base_url);
+        let delays = [1u64, 2, 4];
         
-        let headers = self.build_headers();
-        
-        let response = self.client
-            .get(&main_url)
-            .headers(headers)
-            .send()
-            .await?;
+        for attempt in 0..3 {
+            let headers = self.build_headers();
+            
+            let result = self.client
+                .get(&main_url)
+                .headers(headers)
+                .send()
+                .await;
 
-        if response.status().is_success() {
-            Ok(())
-        } else {
-            Err(ScraperError::SessionFailed { 
-                status: response.status().as_u16() 
-            })
+            match result {
+                Ok(response) => {
+                    if response.status().is_success() {
+                        log::info!("Session established successfully");
+                        return Ok(());
+                    } else {
+                        let status = response.status().as_u16();
+                        log::warn!("Session attempt {} failed with status {}", attempt + 1, status);
+                        if attempt < 2 {
+                            tokio::time::sleep(tokio::time::Duration::from_secs(delays[attempt])).await;
+                        }
+                    }
+                }
+                Err(e) => {
+                    log::warn!("Session attempt {} failed: {:?}", attempt + 1, e);
+                    if attempt < 2 {
+                        tokio::time::sleep(tokio::time::Duration::from_secs(delays[attempt])).await;
+                    }
+                }
+            }
         }
+        
+        Err(ScraperError::SessionFailed { status: 0 })
     }
 
     /// Get list of vessels from Unifeeder API
     /// Returns raw JSON string from the API
+    /// Includes retry logic with exponential backoff
     pub async fn get_vessels(&self) -> Result<String, ScraperError> {
         let url = format!(
             "{}/Softship.Schedule/WebServices/GetVoyagesList.asmx/GetVesselsByVesselCompletionList",
             self.base_url
         );
 
-        let headers = self.build_headers();
+        let delays = [1u64, 2, 4];
+        
+        for attempt in 0..3 {
+            let headers = self.build_headers();
 
-        let payload = serde_json::json!({
-            "company": "D2D",
-            "currentDate": "2025-02-09T13:23:08.000000",
-            "daysFrom": 14,
-            "daysTo": 35,
-            "prefixText": "*",
-            "count": 100,
-            "hideCode": true,
-            "service": "",
-            "cssClass": "ac-tab-T220-C200"
-        });
+            let payload = serde_json::json!({
+                "company": "D2D",
+                "currentDate": "2025-02-09T13:23:08.000000",
+                "daysFrom": 14,
+                "daysTo": 35,
+                "prefixText": "*",
+                "count": 100,
+                "hideCode": true,
+                "service": "",
+                "cssClass": "ac-tab-T220-C200"
+            });
 
-        let response = self.client
-            .post(&url)
-            .headers(headers)
-            .json(&payload)
-            .send()
-            .await?;
+            let result = self.client
+                .post(&url)
+                .headers(headers)
+                .json(&payload)
+                .send()
+                .await;
 
-        if response.status().is_success() {
-            let json: serde_json::Value = response.json().await?;
-            // Return the 'd' field which contains the actual data
-            Ok(json.get("d").unwrap_or(&json).to_string())
-        } else {
-            Err(ScraperError::SessionFailed { 
-                status: response.status().as_u16() 
-            })
+            match result {
+                Ok(response) => {
+                    if response.status().is_success() {
+                        let json: serde_json::Value = response.json().await?;
+                        // Return the 'd' field which contains the actual data
+                        log::info!("Successfully fetched vessels list");
+                        return Ok(json.get("d").unwrap_or(&json).to_string());
+                    } else {
+                        let status = response.status().as_u16();
+                        log::warn!("Get vessels attempt {} failed with status {}", attempt + 1, status);
+                        if attempt < 2 {
+                            tokio::time::sleep(tokio::time::Duration::from_secs(delays[attempt])).await;
+                        }
+                    }
+                }
+                Err(e) => {
+                    log::warn!("Get vessels attempt {} failed: {:?}", attempt + 1, e);
+                    if attempt < 2 {
+                        tokio::time::sleep(tokio::time::Duration::from_secs(delays[attempt])).await;
+                    }
+                }
+            }
         }
+        
+        Err(ScraperError::SessionFailed { status: 0 })
     }
 
     /// Get schedules for a specific vessel
@@ -109,6 +175,7 @@ impl UnifeederClient {
     /// * `days_to` - Number of days from today to end
     /// 
     /// Returns raw JSON string from the API
+    /// Includes retry logic with exponential backoff
     pub async fn get_schedules(
         &self, 
         vessel_key: &str, 
@@ -120,36 +187,55 @@ impl UnifeederClient {
             self.base_url
         );
 
-        let headers = self.build_headers();
+        let delays = [1u64, 2, 4];
+        
+        for attempt in 0..3 {
+            let headers = self.build_headers();
 
-        let payload = serde_json::json!({
-            "vesselCode": vessel_key,
-            "departureDate": "02/09/2025",
-            "daysFrom": days_from.to_string(),
-            "daysTo": days_to.to_string(),
-            "onlyActiveVoyages": "true",
-            "dateFormat": "dd-MMM-yyyy",
-            "includeTerminals": "true",
-            "useEtBandEtd": "true",
-            "service": ""
-        });
+            let payload = serde_json::json!({
+                "vesselCode": vessel_key,
+                "departureDate": "02/09/2025",
+                "daysFrom": days_from.to_string(),
+                "daysTo": days_to.to_string(),
+                "onlyActiveVoyages": "true",
+                "dateFormat": "dd-MMM-yyyy",
+                "includeTerminals": "true",
+                "useEtBandEtd": "true",
+                "service": ""
+            });
 
-        let response = self.client
-            .post(&url)
-            .headers(headers)
-            .json(&payload)
-            .send()
-            .await?;
+            let result = self.client
+                .post(&url)
+                .headers(headers)
+                .json(&payload)
+                .send()
+                .await;
 
-        if response.status().is_success() {
-            let json: serde_json::Value = response.json().await?;
-            // Return the 'd' field which contains the actual data
-            Ok(json.get("d").unwrap_or(&json).to_string())
-        } else {
-            Err(ScraperError::SessionFailed { 
-                status: response.status().as_u16() 
-            })
+            match result {
+                Ok(response) => {
+                    if response.status().is_success() {
+                        let json: serde_json::Value = response.json().await?;
+                        // Return the 'd' field which contains the actual data
+                        log::info!("Successfully fetched schedules for vessel {}", vessel_key);
+                        return Ok(json.get("d").unwrap_or(&json).to_string());
+                    } else {
+                        let status = response.status().as_u16();
+                        log::warn!("Get schedules attempt {} failed with status {}", attempt + 1, status);
+                        if attempt < 2 {
+                            tokio::time::sleep(tokio::time::Duration::from_secs(delays[attempt])).await;
+                        }
+                    }
+                }
+                Err(e) => {
+                    log::warn!("Get schedules attempt {} failed: {:?}", attempt + 1, e);
+                    if attempt < 2 {
+                        tokio::time::sleep(tokio::time::Duration::from_secs(delays[attempt])).await;
+                    }
+                }
+            }
         }
+        
+        Err(ScraperError::SessionFailed { status: 0 })
     }
 
     /// Build default headers matching the Python bot
