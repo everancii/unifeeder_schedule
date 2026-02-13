@@ -34,7 +34,7 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 
 ### Plans
 - [x] 01-01-PLAN.md — Initialize Tauri 2.0 project with vanilla TypeScript
-- [ ] 01-02-PLAN.md — Configure plugins and create module structure
+- [x] 01-02-PLAN.md — Configure plugins and create module structure
 - [ ] 01-03-PLAN.md — Verify empty shell builds and runs
 
 ---
@@ -204,7 +204,7 @@ Phase 6 (UI Views)
 
 | Phase | Goal | Progress |
 |-------|------|----------|
-| 1 | Project Setup & Core Infrastructure | [█---------] 33% (1/3 plans) |
+| 1 | Project Setup & Core Infrastructure | [▓▓▓▓▓▓▓▓▓▓] 67% (2/3 plans) |
 | 2 | Scraper & HTTP Infrastructure | [----------] 0% |
 | 3 | Background Monitoring & Scheduling | [----------] 0% |
 | 4 | Notifications & Polish | [----------] 0% |
