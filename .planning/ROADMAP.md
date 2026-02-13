@@ -61,6 +61,12 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 4. HTTP client is shared across requests (connection pooling works)
 5. Parsing errors are logged with helpful messages for debugging
 
+### Plans
+- [ ] 02-01-PLAN.md — Add dependencies (reqwest, regex) and create data models
+- [ ] 02-02-PLAN.md — Implement HTTP client with cookie session management
+- [ ] 02-03-PLAN.md — Port vessel and schedule parsing logic from Python
+- [ ] 02-04-PLAN.md — Add retry logic and create Tauri commands
+
 ---
 
 ## Phase 3: Background Monitoring & Scheduling
@@ -205,7 +211,7 @@ Phase 6 (UI Views)
 | Phase | Goal | Progress |
 |-------|------|----------|
 | 1 | Project Setup & Core Infrastructure | [▓▓▓▓▓▓▓▓▓▓] 100% (3/3 plans) - COMPLETE |
-| 2 | Scraper & HTTP Infrastructure | [----------] 0% |
+| 2 | Scraper & HTTP Infrastructure | [----------] 0% (0/4 plans) |
 | 3 | Background Monitoring & Scheduling | [----------] 0% |
 | 4 | Notifications & Polish | [----------] 0% |
 | 5 | Data Import & Favorites | [----------] 0% |
