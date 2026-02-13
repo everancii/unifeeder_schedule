@@ -1,4 +1,11 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
+
+// Project modules
+pub mod commands;
+pub mod scheduler;
+pub mod scraper;
+pub mod state;
+
 #[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
