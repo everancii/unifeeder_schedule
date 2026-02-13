@@ -31,7 +31,11 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            commands::scrape::get_vessels,
+            commands::scrape::get_vessel_schedules,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
