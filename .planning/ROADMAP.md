@@ -172,7 +172,7 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 
 | Phase | Requirements | Status |
 |-------|--------------|--------|
-| Phase 1 | SETUP-01 through SETUP-06 | Pending |
+| Phase 1 | SETUP-01 through SETUP-06 | ✓ Complete |
 | Phase 2 | SCRAP-01 through SCRAP-06 | Pending |
 | Phase 3 | MON-01 through MON-07 | Pending |
 | Phase 4 | NOTIF-01 through NOTIF-06 | Pending |
