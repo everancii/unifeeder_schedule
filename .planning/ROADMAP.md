@@ -63,7 +63,7 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 
 ### Plans
 - [x] 02-01-PLAN.md — Add dependencies (reqwest, regex) and create data models
-- [ ] 02-02-PLAN.md — Implement HTTP client with cookie session management
+- [x] 02-02-PLAN.md — Implement HTTP client with cookie session management
 - [ ] 02-03-PLAN.md — Port vessel and schedule parsing logic from Python
 - [ ] 02-04-PLAN.md — Add retry logic and create Tauri commands
 
@@ -211,7 +211,7 @@ Phase 6 (UI Views)
 | Phase | Goal | Progress |
 |-------|------|----------|
 | 1 | Project Setup & Core Infrastructure | [▓▓▓▓▓▓▓▓▓▓] 100% (3/3 plans) - COMPLETE |
-| 2 | Scraper & HTTP Infrastructure | [▓▓░░░░░░░░] 25% (1/4 plans) |
+| 2 | Scraper & HTTP Infrastructure | [▓▓▓▓░░░░░░] 50% (2/4 plans) |
 | 3 | Background Monitoring & Scheduling | [----------] 0% |
 | 4 | Notifications & Polish | [----------] 0% |
 | 5 | Data Import & Favorites | [----------] 0% |
