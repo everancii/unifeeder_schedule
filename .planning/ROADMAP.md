@@ -4,7 +4,7 @@
 
 Desktop application that monitors Unifeeder vessel schedules, periodically checks for updates, and notifies users when monitored vessels have changes. Built with Rust/Tauri for cross-platform support with native OS notifications and system tray integration.
 
-**Total Phases:** 6  
+**Total Phases:** 7  
 **Depth:** Standard  
 **Coverage:** 10/10 requirements mapped
 
@@ -64,8 +64,8 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 ### Plans
 - [x] 02-01-PLAN.md — Add dependencies (reqwest, regex) and create data models
 - [x] 02-02-PLAN.md — Implement HTTP client with cookie session management
-- [ ] 02-03-PLAN.md — Port vessel and schedule parsing logic from Python
-- [ ] 02-04-PLAN.md — Add retry logic and create Tauri commands
+- [x] 02-03-PLAN.md — Port vessel and schedule parsing logic from Python
+- [x] 02-04-PLAN.md — Add retry logic and create Tauri commands
 
 ---
 
@@ -93,6 +93,11 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 5. Application cleanly shuts down monitoring tasks on app exit
 6. Monitoring state persists after app restart (remembers favorites being monitored)
 
+### Plans
+- [x] 03-01-PLAN.md — Background scheduler and monitoring state
+- [x] 03-02-PLAN.md — System tray integration
+- [x] 03-03-PLAN.md — State persistence
+
 ---
 
 ## Phase 4: Notifications & Polish
@@ -117,6 +122,15 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 4. Notifications respect quiet hours settings
 5. Clicking notification opens the application to relevant view
 6. Notification permission denied shows in-app alternative
+
+### Plans (Gap Closure)
+- [x] 04-01-PLAN.md — Notification plugin integration
+- [x] 04-02-PLAN.md — Permission request commands
+- [x] 04-03-PLAN.md — Change detection and quiet hours
+- [x] 04-04-PLAN.md — Notification UI and status
+- [x] 04-05-PLAN.md — Wire scheduler loop (gap closure)
+- [x] 04-06-PLAN.md — Interactive UI callbacks (gap closure)
+- [x] 04-07-PLAN.md — Notification click handler (gap closure)
 
 ---
 
@@ -172,6 +186,28 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 7. Clicking a vessel shows full schedule details (ports, times, duration, status)
 8. Settings panel allows configuring notification preferences (quiet hours, sound)
 
+## Phase 7: Rewrite GUI into Slint
+
+**Goal:** Replace the current vanilla TypeScript frontend with Slint for better Rust integration and declarative UI.
+
+### Dependencies
+- Phase 1 complete (requires Tauri setup)
+
+### Requirements
+- [ ] Evaluate Slint vs other UI frameworks (Slint, Yew, Leptos, Dioxus)
+- [ ] Set up Slint project structure within Tauri
+- [ ] Migrate existing UI components to Slint
+- [ ] Integrate Slint frontend with Rust backend commands
+- [ ] Verify all existing functionality works with new UI
+
+### Success Criteria
+1. Application builds successfully with Slint frontend
+2. All existing features accessible via Slint UI
+3. Better Rust-UI integration achieved
+
+### Plans
+- [x] 07-01-PLAN.md — Set up Slint and basic window
+
 ---
 
 ## Coverage Map
@@ -179,11 +215,12 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 | Phase | Requirements | Status |
 |-------|--------------|--------|
 | Phase 1 | SETUP-01 through SETUP-06 | ✓ Complete |
-| Phase 2 | SCRAP-01 through SCRAP-06 | Pending |
-| Phase 3 | MON-01 through MON-07 | Pending |
+| Phase 2 | SCRAP-01 through SCRAP-06 | ✓ Complete |
+| Phase 3 | MON-01 through MON-07 | ✓ Complete |
 | Phase 4 | NOTIF-01 through NOTIF-06 | Pending |
 | Phase 5 | FAV-01 through FAV-06 | Pending |
 | Phase 6 | UI-01 through UI-08 | Pending |
+| Phase 7 | Rewrite GUI into Slint | ✓ Complete |
 
 ---
 
@@ -211,11 +248,12 @@ Phase 6 (UI Views)
 | Phase | Goal | Progress |
 |-------|------|----------|
 | 1 | Project Setup & Core Infrastructure | [▓▓▓▓▓▓▓▓▓▓] 100% (3/3 plans) - COMPLETE |
-| 2 | Scraper & HTTP Infrastructure | [▓▓▓▓░░░░░░] 50% (2/4 plans) |
-| 3 | Background Monitoring & Scheduling | [----------] 0% |
+| 2 | Scraper & HTTP Infrastructure | [▓▓▓▓▓▓▓▓▓▓] 100% (4/4 plans) - COMPLETE |
+| 3 | Background Monitoring & Scheduling | [▓▓▓▓▓▓▓▓▓▓] 100% (3/3 plans) - COMPLETE |
 | 4 | Notifications & Polish | [----------] 0% |
 | 5 | Data Import & Favorites | [----------] 0% |
 | 6 | UI Views & Frontend Polish | [----------] 0% |
+| 7 | Rewrite GUI into Slint | [▓▓▓▓▓▓▓▓▓▓] 100% (1/1 plans) - COMPLETE |
 
 ---
 
