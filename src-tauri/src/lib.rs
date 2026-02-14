@@ -153,7 +153,9 @@ pub fn run() {
             commands::state::get_quiet_hours,
             commands::notifications::request_notification_permission,
             commands::notifications::get_notification_permission,
+            commands::notifications::get_notification_status,
             commands::notifications::send_notification,
+            commands::notifications::send_schedule_notification,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
