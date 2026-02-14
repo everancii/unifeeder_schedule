@@ -157,6 +157,11 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 5. Favorites persist in SQLite and survive app restarts
 6. Import shows progress indicator for large files
 
+### Plans
+- [ ] 05-01-PLAN.md — Add SQLite plugin and database schema
+- [ ] 05-02-PLAN.md — JSON import with streaming
+- [ ] 05-03-PLAN.md — Favorites management UI
+
 ---
 
 ## Phase 6: UI Views & Frontend Polish
@@ -251,7 +256,7 @@ Phase 6 (UI Views)
 | 2 | Scraper & HTTP Infrastructure | [▓▓▓▓▓▓▓▓▓▓] 100% (4/4 plans) - COMPLETE |
 | 3 | Background Monitoring & Scheduling | [▓▓▓▓▓▓▓▓▓▓] 100% (3/3 plans) - COMPLETE |
 | 4 | Notifications & Polish | [▓▓▓▓▓▓▓▓▓▓] 100% (7/7 plans) - COMPLETE |
-| 5 | Data Import & Favorites | [----------] 0% |
+| 5 | Data Import & Favorites | [----------] 0% (3 planned) |
 | 6 | UI Views & Frontend Polish | [----------] 0% |
 | 7 | Rewrite GUI into Slint | [▓▓▓▓▓▓▓▓▓▓] 100% (1/1 plans) - COMPLETE |
 

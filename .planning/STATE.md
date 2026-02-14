@@ -13,8 +13,8 @@
 
 | Attribute | Value |
 |-----------|-------|
-| **Current Phase** | 4 of 7 (Notifications & Polish) - Complete |
-| **Current Plan** | 04-07 completed of 7 in Phase 4 |
+| **Current Phase** | 5 of 7 (Data Import & Favorites) - Planned |
+| **Current Plan** | 0 of 3 in Phase 5 |
 | **Status** | Phase complete |
 | **Progress Bar** | [▓▓▓▓▓▓▓▓▓▓] 100% |
 
