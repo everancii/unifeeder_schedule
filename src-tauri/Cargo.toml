@@ -36,5 +36,5 @@ thiserror = "1"
 http = "1"
 slint = "1.8"
 tauri-plugin-notification = "2.3.3"
-tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
 
