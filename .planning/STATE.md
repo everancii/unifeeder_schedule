@@ -5,7 +5,7 @@
 **Project Name:** Unifeeder Schedule Monitor  
 **Core Value:** Users stay informed about vessel schedule changes without manually checking the website or Telegram bot — they get notified immediately when something important changes.
 
-**Current Focus:** Phase 5 complete (Data Import & Favorites)
+**Current Focus:** Phase 6: UI Views & Frontend Polish
 
 ---
 
@@ -13,7 +13,7 @@
 
 | Attribute | Value |
 |-----------|-------|
-| **Current Phase** | 5 of 7 (Data Import & Favorites) - Complete |
+| **Current Phase** | 6 of 7 (UI Views & Frontend Polish) - Pending |
 | **Current Plan** | 3 of 3 in Phase 5 |
 | **Status** | Phase complete |
 | **Progress Bar** | [▓▓▓▓▓▓▓▓▓▓] 100% |

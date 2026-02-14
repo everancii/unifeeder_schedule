@@ -256,7 +256,7 @@ Phase 6 (UI Views)
 | 2 | Scraper & HTTP Infrastructure | [▓▓▓▓▓▓▓▓▓▓] 100% (4/4 plans) - COMPLETE |
 | 3 | Background Monitoring & Scheduling | [▓▓▓▓▓▓▓▓▓▓] 100% (3/3 plans) - COMPLETE |
 | 4 | Notifications & Polish | [▓▓▓▓▓▓▓▓▓▓] 100% (7/7 plans) - COMPLETE |
-| 5 | Data Import & Favorites | [----------] 0% (3 planned) |
+| 5 | Data Import & Favorites | [▓▓▓▓▓▓▓▓▓▓] 100% (6/6 plans) - COMPLETE |
 | 6 | UI Views & Frontend Polish | [----------] 0% |
 | 7 | Rewrite GUI into Slint | [▓▓▓▓▓▓▓▓▓▓] 100% (1/1 plans) - COMPLETE |
 
