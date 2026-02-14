@@ -231,7 +231,7 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 | Phase 3 | MON-01 through MON-07 | ✓ Complete |
 | Phase 4 | NOTIF-01 through NOTIF-06 | ✓ Complete |
 | Phase 5 | FAV-01 through FAV-06 | Pending |
-| Phase 6 | UI-01 through UI-08 | Pending |
+| Phase 6 | UI-01 through UI-08 | ✓ Complete |
 | Phase 7 | Rewrite GUI into Slint | ✓ Complete |
 
 ---
@@ -264,7 +264,7 @@ Phase 6 (UI Views)
 | 3 | Background Monitoring & Scheduling | [▓▓▓▓▓▓▓▓▓▓] 100% (3/3 plans) - COMPLETE |
 | 4 | Notifications & Polish | [▓▓▓▓▓▓▓▓▓▓] 100% (7/7 plans) - COMPLETE |
 | 5 | Data Import & Favorites | [▓▓▓▓▓▓▓▓▓▓] 100% (6/6 plans) - COMPLETE |
-| 6 | UI Views & Frontend Polish | [----------] 0% (3 planned) |
+| 6 | UI Views & Frontend Polish | [▓▓▓▓▓▓▓▓▓▓] 100% (3/3 plans) - COMPLETE |
 | 7 | Rewrite GUI into Slint | [▓▓▓▓▓▓▓▓▓▓] 100% (1/1 plans) - COMPLETE |
 
 ---
