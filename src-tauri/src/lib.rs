@@ -149,6 +149,9 @@ pub fn run() {
             commands::state::get_favorites,
             commands::state::set_monitoring_enabled,
             commands::state::is_monitoring_enabled,
+            commands::notifications::request_notification_permission,
+            commands::notifications::get_notification_permission,
+            commands::notifications::send_notification,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

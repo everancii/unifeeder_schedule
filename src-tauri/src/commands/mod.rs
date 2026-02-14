@@ -1,4 +1,6 @@
 // Commands module - Tauri command handlers
-// Will contain scrape commands in Phase 2
 
+pub mod notifications;
 pub mod scrape;
+pub mod scheduler;
+pub mod state;
