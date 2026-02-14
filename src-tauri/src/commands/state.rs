@@ -290,3 +290,30 @@ pub async fn set_view_mode(
 pub async fn get_view_mode(state: State<'_, Arc<AppState>>) -> Result<String, String> {
     Ok(state.get_view_mode().await)
 }
+
+/// Set last updated timestamp (for freshness indicator)
+#[tauri::command]
+pub async fn set_last_updated(
+    state: State<'_, Arc<AppState>>,
+    timestamp: String,
+) -> Result<(), String> {
+    state.set_last_fetch(timestamp).await;
+    Ok(())
+}
+
+/// Get last updated timestamp
+#[tauri::command]
+pub async fn get_last_updated(state: State<'_, Arc<AppState>>) -> Result<Option<String>, String> {
+    let config = state.get_config().await;
+    Ok(config.last_fetch)
+}
+
+/// Save current config to persistent store
+#[tauri::command]
+pub async fn save_config(
+    app: AppHandle,
+    state: State<'_, Arc<AppState>>,
+) -> Result<(), String> {
+    let config = state.get_config().await;
+    crate::state::save_state(app, &config).await
+}
