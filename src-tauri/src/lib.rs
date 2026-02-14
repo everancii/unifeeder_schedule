@@ -125,10 +125,11 @@ pub fn run() {
                 }
             });
             
-            // Start background scheduler
+            // Start background scheduler with app handle
             let monitor_state_inner = monitor_state_clone.clone();
+            let app_handle_scheduler = app_handle.clone();
             tauri::async_runtime::spawn(async move {
-                let scheduler = scheduler::Scheduler::new(monitor_state_inner.clone(), 300);
+                let scheduler = scheduler::Scheduler::with_app_handle(monitor_state_inner.clone(), 300, app_handle_scheduler);
                 scheduler.run().await;
             });
             

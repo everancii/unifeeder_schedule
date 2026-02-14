@@ -20,6 +20,9 @@ export component AppWindow inherits Window {
     property <string> quiet-hours-start: "22:00";
     property <string> quiet-hours-end: "08:00";
     
+    // Callback for notification permission request
+    callback request-notification-permission();
+    
     Rectangle {
         background: #f5f5f5;
         
@@ -169,6 +172,15 @@ export component AppWindow inherits Window {
                         "OS Notifications: Disabled (click to enable)";
                     font-size: 14px;
                     color: notifications-enabled ? #27ae60 : #e74c3c;
+                }
+                
+                // Touch area for clicking to enable notifications
+                TouchArea {
+                    width: parent.width;
+                    height: parent.height;
+                    clicked => {
+                        request-notification-permission();
+                    }
                 }
             }
             

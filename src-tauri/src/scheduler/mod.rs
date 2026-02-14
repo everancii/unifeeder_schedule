@@ -5,6 +5,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 use serde::{Deserialize, Serialize};
+use tauri::AppHandle;
+use tauri::Manager;
 
 /// Monitoring status
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -173,11 +175,16 @@ pub fn is_quiet_hours(enabled: bool, start: &str, end: &str) -> bool {
 pub struct Scheduler {
     state: Arc<MonitorState>,
     interval_secs: u64,
+    app_handle: Option<AppHandle>,
 }
 
 impl Scheduler {
     pub fn new(state: Arc<MonitorState>, interval_secs: u64) -> Self {
-        Self { state, interval_secs }
+        Self { state, interval_secs, app_handle: None }
+    }
+
+    pub fn with_app_handle(state: Arc<MonitorState>, interval_secs: u64, app_handle: AppHandle) -> Self {
+        Self { state, interval_secs, app_handle: Some(app_handle) }
     }
     
     pub async fn run(&self) {
@@ -190,9 +197,121 @@ impl Scheduler {
                 continue;
             }
             
-            // Fetch vessel data here
-            // This would call the scraper functions
             log::info!("Running scheduled vessel fetch...");
+            
+            // Fetch vessel data
+            match fetch_vessels().await {
+                Ok(vessels) => {
+                    let vessel_keys: Vec<String> = vessels.iter().map(|v| v.key.clone()).collect();
+                    log::info!("Fetched {} vessels", vessel_keys.len());
+                    
+                    // Detect changes
+                    let changes = self.state.detect_changes(vessel_keys.clone()).await;
+                    
+                    if !changes.is_empty() {
+                        log::info!("Detected {} schedule changes", changes.len());
+                        
+                        // Check quiet hours before sending notification
+                        let quiet_hours_config = get_quiet_hours_config(&self.app_handle).await;
+                        
+                        if !is_quiet_hours(quiet_hours_config.enabled, &quiet_hours_config.start, &quiet_hours_config.end) {
+                            // Send notification
+                            let title = format!("Schedule Update: {} changes", changes.len());
+                            let body = format_changes_message(&changes);
+                            
+                            if let Some(ref app) = self.app_handle {
+                                let _ = send_notification_internal(app, &title, &body).await;
+                            }
+                        } else {
+                            log::info!("Skipping notification - quiet hours active");
+                        }
+                    }
+                }
+                Err(e) => {
+                    log::error!("Failed to fetch vessels: {}", e);
+                }
+            }
         }
     }
+}
+
+/// Vessel struct for parsing API response
+#[derive(Debug, Clone, serde::Deserialize)]
+struct VesselInfo {
+    key: String,
+    name: String,
+}
+
+/// Fetch vessels from Unifeeder API
+async fn fetch_vessels() -> Result<Vec<VesselInfo>, String> {
+    use crate::scraper::{UnifeederClient, parse_vessel_data, Vessel};
+    
+    let client = UnifeederClient::new();
+    
+    client.establish_session()
+        .await
+        .map_err(|e| format!("Session failed: {}", e))?;
+    
+    let raw_data = client.get_vessels()
+        .await
+        .map_err(|e| format!("Get vessels failed: {}", e))?;
+    
+    let vessels: Vec<Vessel> = parse_vessel_data(&raw_data)
+        .map_err(|e| format!("Parse failed: {}", e))?;
+    
+    Ok(vessels.into_iter().map(|v| VesselInfo { key: v.key, name: v.name }).collect())
+}
+
+/// Quiet hours config from app state
+struct QuietHoursConfig {
+    enabled: bool,
+    start: String,
+    end: String,
+}
+
+async fn get_quiet_hours_config(app_handle: &Option<AppHandle>) -> QuietHoursConfig {
+    if let Some(ref app) = app_handle {
+        if let Some(state) = app.try_state::<tauri::State<'_, std::sync::Arc<crate::state::AppState>>>() {
+            let config = state.config.lock().await;
+            return QuietHoursConfig {
+                enabled: config.quiet_hours_enabled,
+                start: config.quiet_hours_start.clone(),
+                end: config.quiet_hours_end.clone(),
+            };
+        }
+    }
+    QuietHoursConfig {
+        enabled: false,
+        start: "22:00".to_string(),
+        end: "08:00".to_string(),
+    }
+}
+
+/// Send notification via Tauri
+async fn send_notification_internal(app: &AppHandle, title: &str, body: &str) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    
+    app.notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .show()
+        .map_err(|e| format!("Notification failed: {}", e))
+}
+
+/// Format changes into notification message
+fn format_changes_message(changes: &[ScheduleChange]) -> String {
+    let mut parts = Vec::new();
+    for change in changes.iter().take(5) {
+        let msg = match change {
+            ScheduleChange::NewVessel(name) => format!("+ {}", name),
+            ScheduleChange::ModifiedSchedule(name) => format!("~ {}", name),
+            ScheduleChange::CancelledVessel(name) => format!("- {}", name),
+        };
+        parts.push(msg);
+    }
+    if changes.len() > 5 {
+        parts.push(format!("... and {} more", changes.len() - 5));
+    }
+    parts.join(", ")
 }
