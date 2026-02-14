@@ -5,7 +5,7 @@
 **Project Name:** Unifeeder Schedule Monitor  
 **Core Value:** Users stay informed about vessel schedule changes without manually checking the website or Telegram bot — they get notified immediately when something important changes.
 
-**Current Focus:** Phase 2 execution (Scraper & HTTP Infrastructure)
+**Current Focus:** Phase 4 complete (Notifications & Polish)
 
 ---
 
@@ -13,10 +13,10 @@
 
 | Attribute | Value |
 |-----------|-------|
-| **Current Phase** | 2 of 6 (Scraper & HTTP Infrastructure) - In Progress |
-| **Current Plan** | 02-03 completed of 4 in Phase 2 |
-| **Status** | Plan in progress |
-| **Progress Bar** | [▓▓▓▓▓░░░░░] 60% |
+| **Current Phase** | 4 of 7 (Notifications & Polish) - Complete |
+| **Current Plan** | 04-04 completed of 4 in Phase 4 |
+| **Status** | Phase complete |
+| **Progress Bar** | [▓▓▓▓▓▓▓▓▓▓] 100% |
 
 ---
 
@@ -24,9 +24,9 @@
 
 | Metric | Value | Notes |
 |--------|-------|-------|
-| **Total Phases** | 6 | From research summary |
-| **Total Plans** | 10 | 3 + 4 + 3 (Phase 1 + 2 + rest) |
-| **Plans Completed** | 6 | 3 (Phase 1) + 3 (Phase 2) |
+| **Total Phases** | 7 | Added Phase 7 for Slint migration |
+| **Total Plans** | 14 | 3 + 4 + 3 + 4 (Phase 1 + 2 + 3 + 4) |
+| **Plans Completed** | 15 | 3 (Phase 1) + 4 (Phase 2) + 3 (Phase 3) + 4 (Phase 4) + 1 (Phase 7) |
 | **Total Requirements** | 37 | Across all phases |
 | **V1 Requirements** | 10 | From PROJECT.md Active section |
 | **Research Completed** | 5/5 | All research files present |
@@ -44,13 +44,14 @@
 - tokio-cron-scheduler for background monitoring
 - tauri-plugin-notification for OS notifications
 - tauri-plugin-sql for SQLite storage (favorites)
-- Vanilla TypeScript for frontend
+- Slint for native Rust UI
 
 **Key Architecture Patterns:**
 - Command-based IPC for user actions
 - Event-driven updates for background tasks
 - Shared state with tokio::sync::Mutex
 - Background task scheduler with cancellation tokens
+- Snapshot-based change detection for notifications
 
 **Critical Pitfalls to Avoid:**
 1. Blocking async runtime with synchronous code
@@ -70,7 +71,8 @@
 | reqwest | Decided | Industry standard, 23M+ downloads/month |
 | SQLite for favorites | Decided | tauri-plugin-sql for complex queries |
 | 5-minute interval | Decided | Standard for shipping schedules |
-| Vanilla TypeScript | Decided | Lightweight for data display app |
+| Slint for UI | Decided | Native Rust integration |
+| Quiet hours default | Decided | 22:00-08:00 overnight |
 
 ### Pending Decisions
 
@@ -79,6 +81,14 @@
 | Frontend state management | Phase 6 | Zustand/Pinia if framework added later |
 | Error recovery strategy | Phase 2 | Retry logic details |
 | Rate limiting details | Phase 2 |具体 implementation |
+
+### Roadmap Evolution
+
+- Phase 4 complete: Notifications & Polish
+  - tauri-plugin-notification integrated
+  - Schedule change detection implemented
+  - Quiet hours configuration added
+  - Slint UI updated with notification status
 
 ---
 
@@ -97,25 +107,44 @@
 9. **Executed plan 02-01:** Added HTTP client dependencies and created data models
 10. **Executed plan 02-02:** Implemented UnifeederClient with cookie session and connection pooling
 11. **Executed plan 02-03:** Ported vessel and schedule parsing logic from Python to Rust
+12. **Executed plan 02-04:** Added retry logic and created Tauri commands for scraping
+13. **Executed plan 03-01:** Implemented background scheduler with 5-minute intervals
+14. **Executed plan 03-02:** Added system tray integration
+15. **Executed plan 03-03:** Implemented state persistence
+16. **Executed plan 04-01:** Added tauri-plugin-notification dependency
+17. **Executed plan 04-02:** Added notification permission and commands
+18. **Executed plan 04-03:** Added schedule change detection and quiet hours
+19. **Executed plan 04-04:** Added notification actions and UI status
+20. **Executed plan 07-01:** Integrated Slint UI framework with Tauri build system
 
 ### What's Next
 
-1. Proceed to Phase 2 Plan 02-04: Integrate parsing with HTTP client for full scraping workflow
+1. Proceed to Phase 5: Favorite Vessels Management
+2. Or continue with remaining phases as needed
 
 ### Notes for Next Session
 
 - Phase 1 (Project Setup) is complete
-- Phase 2 (Scraper) in progress - 75% complete (3/4 plans)
+- Phase 2 (Scraper) is complete
+- Phase 3 (Background Monitoring) is complete
+- Phase 4 (Notifications & Polish) is complete
+- Phase 7 (Slint Integration) is complete
 - Completed plans:
   - 01-01: Tauri 2.0 project initialized
   - 01-02: Plugins and module structure configured
   - 01-03: Production build verified
   - 02-01: HTTP client dependencies and data models added
   - 02-02: UnifeederClient with cookie session and connection pooling
-  - 02-03: Parsing functions ported from Python (parse_vessel_data, parse_schedule_data)
-- Built executable: src-tauri/target/release/temp-tauri.exe
-- Ready for Plan 02-04 (Integrate parsing with HTTP client)
-- Ready for Plan 02-03 (Port vessel and schedule parsing logic)
+  - 02-03: Parsing functions ported from Python
+  - 02-04: Retry logic and scraping commands
+  - 03-01: Background scheduler with 5-minute intervals
+  - 03-02: System tray integration
+  - 03-03: State persistence
+  - 04-01: Notification plugin added
+  - 04-02: Notification permission and commands
+  - 04-03: Schedule change detection and quiet hours
+  - 04-04: Notification UI and click handling
+  - 07-01: Slint UI framework integrated
 
 ---
 
@@ -139,7 +168,9 @@
 | vite.config.ts | Vite bundler config | Created |
 | tsconfig.json | TypeScript config | Created |
 | index.html | HTML entry point | Created |
+| src-tauri/src/ui/app.slint | Slint UI definition | Created |
+| src-tauri/src/commands/notifications.rs | Notification commands | Created |
 
 ---
 
-*Last updated: 2026-02-13*
+*Last updated: 2026-02-14*
