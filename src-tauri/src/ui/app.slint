@@ -23,6 +23,15 @@ export component AppWindow inherits Window {
     // Callback for notification permission request
     callback request-notification-permission();
     
+    // Callback for adding favorite
+    callback add-vessel-favorite(string, string);
+    
+    // Callback for removing favorite
+    callback remove-vessel-favorite(string);
+    
+    // Callback for importing favorites
+    callback import-favorites-file(string);
+    
     Rectangle {
         background: #f5f5f5;
         
@@ -181,6 +190,42 @@ export component AppWindow inherits Window {
                     clicked => {
                         request-notification-permission();
                     }
+                }
+            }
+            
+            // Favorites management section
+            Rectangle {
+                x: 20px;
+                y: 340px;
+                width: parent.width - 40px;
+                height: 140px;
+                background: #ecf0f1;
+                border-radius: 4px;
+                
+                Text {
+                    x: 15px;
+                    y: 15px;
+                    text: "Favorites Management";
+                    font-size: 16px;
+                    font-weight: 700;
+                    color: #2c3e50;
+                }
+                
+                Text {
+                    x: 15px;
+                    y: 40px;
+                    text: "Add vessels to monitor their schedules";
+                    font-size: 14px;
+                    color: #7f8c8d;
+                }
+                
+                // Instructions text
+                Text {
+                    x: 15px;
+                    y: 65px;
+                    text: "Use the import button or add favorites via the system tray menu";
+                    font-size: 12px;
+                    color: #95a5a6;
                 }
             }
             

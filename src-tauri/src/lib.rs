@@ -2,7 +2,6 @@
 
 // Project modules
 pub mod commands;
-pub mod database;
 pub mod scheduler;
 pub mod scraper;
 pub mod state;
@@ -99,11 +98,6 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(
-            tauri_plugin_sql::Builder::default()
-                .add_migrations("sqlite:favorites.db", database::get_migrations())
-                .build(),
-        )
         .manage(monitor_state)
         .manage(app_state)
         .setup(move |app| {
@@ -154,6 +148,7 @@ pub fn run() {
             commands::state::add_favorite,
             commands::state::remove_favorite,
             commands::state::get_favorites,
+            commands::state::import_favorites,
             commands::state::set_monitoring_enabled,
             commands::state::is_monitoring_enabled,
             commands::state::set_quiet_hours,
