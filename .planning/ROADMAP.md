@@ -191,6 +191,13 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 7. Clicking a vessel shows full schedule details (ports, times, duration, status)
 8. Settings panel allows configuring notification preferences (quiet hours, sound)
 
+### Plans
+- [ ] 06-01-PLAN.md — Multiple View Modes (Table, Card, Timeline)
+- [ ] 06-02-PLAN.md — Keyboard Shortcuts and Freshness Indicators
+- [ ] 06-03-PLAN.md — Schedule Details and Final Polish
+
+---
+
 ## Phase 7: Rewrite GUI into Slint
 
 **Goal:** Replace the current vanilla TypeScript frontend with Slint for better Rust integration and declarative UI.
@@ -257,7 +264,7 @@ Phase 6 (UI Views)
 | 3 | Background Monitoring & Scheduling | [▓▓▓▓▓▓▓▓▓▓] 100% (3/3 plans) - COMPLETE |
 | 4 | Notifications & Polish | [▓▓▓▓▓▓▓▓▓▓] 100% (7/7 plans) - COMPLETE |
 | 5 | Data Import & Favorites | [▓▓▓▓▓▓▓▓▓▓] 100% (6/6 plans) - COMPLETE |
-| 6 | UI Views & Frontend Polish | [----------] 0% |
+| 6 | UI Views & Frontend Polish | [----------] 0% (3 planned) |
 | 7 | Rewrite GUI into Slint | [▓▓▓▓▓▓▓▓▓▓] 100% (1/1 plans) - COMPLETE |
 
 ---
