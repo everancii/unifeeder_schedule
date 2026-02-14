@@ -153,6 +153,8 @@ pub fn run() {
             commands::state::is_monitoring_enabled,
             commands::state::set_quiet_hours,
             commands::state::get_quiet_hours,
+            commands::state::set_view_mode,
+            commands::state::get_view_mode,
             commands::notifications::request_notification_permission,
             commands::notifications::get_notification_permission,
             commands::notifications::get_notification_status,

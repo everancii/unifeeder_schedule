@@ -270,3 +270,23 @@ pub async fn get_quiet_hours(
         config.quiet_hours_end,
     ))
 }
+
+/// Set view mode preference
+#[tauri::command]
+pub async fn set_view_mode(
+    state: State<'_, Arc<AppState>>,
+    mode: String,
+) -> Result<(), String> {
+    // Validate mode is one of the allowed values
+    if !["table", "card", "timeline"].contains(&mode.as_str()) {
+        return Err("Invalid view mode. Must be 'table', 'card', or 'timeline'".to_string());
+    }
+    state.set_view_mode(mode).await;
+    Ok(())
+}
+
+/// Get view mode preference
+#[tauri::command]
+pub async fn get_view_mode(state: State<'_, Arc<AppState>>) -> Result<String, String> {
+    Ok(state.get_view_mode().await)
+}

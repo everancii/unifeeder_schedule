@@ -14,6 +14,7 @@ pub struct MonitorConfig {
     pub quiet_hours_enabled: bool,
     pub quiet_hours_start: String,
     pub quiet_hours_end: String,
+    pub view_mode: String, // "table" | "card" | "timeline"
 }
 
 /// Application state with persistence
@@ -32,6 +33,7 @@ impl AppState {
                 quiet_hours_enabled: false,
                 quiet_hours_start: "22:00".to_string(),
                 quiet_hours_end: "08:00".to_string(),
+                view_mode: "table".to_string(),
             }),
         }
     }
@@ -77,6 +79,16 @@ impl AppState {
         config.quiet_hours_enabled = enabled;
         config.quiet_hours_start = start;
         config.quiet_hours_end = end;
+    }
+    
+    pub async fn set_view_mode(&self, mode: String) {
+        let mut config = self.config.lock().await;
+        config.view_mode = mode;
+    }
+    
+    pub async fn get_view_mode(&self) -> String {
+        let config = self.config.lock().await;
+        config.view_mode.clone()
     }
 }
 

@@ -1,8 +1,12 @@
 // Main application window - Slint UI
 // Unifeeder Schedule Monitor
 
+import { StandardButton, Button, TextEdit, LineEdit, ScrollView, ListView, StandardListView } from "std-widgets.slint";
+
 export component AppWindow inherits Window {
     title: "Unifeeder Schedule Monitor";
+    min-width: 800px;
+    min-height: 600px;
     
     // Notification status properties (set from Rust)
     property <string> notification-status: "checking";
@@ -20,6 +24,23 @@ export component AppWindow inherits Window {
     property <string> quiet-hours-start: "22:00";
     property <string> quiet-hours-end: "08:00";
     
+    // View mode: "table" | "card" | "timeline"
+    property <string> view-mode: "table";
+    
+    // Data freshness
+    property <string> last-updated: "Never";
+    property <int> freshness-minutes: -1; // -1 = never updated
+    
+    // Schedule data (vessels and their schedules)
+    property <string> vessels-json: "[]";
+    property <string> selected-vessel-key: "";
+    property <bool> show-detail: false;
+    property <string> detail-vessel-name: "";
+    property <string> detail-schedule-json: "[]";
+    
+    // Settings panel visibility
+    property <bool> show-settings: false;
+    
     // Callback for notification permission request
     callback request-notification-permission();
     
@@ -31,6 +52,22 @@ export component AppWindow inherits Window {
     
     // Callback for importing favorites
     callback import-favorites-file(string);
+    
+    // Callback for view mode change
+    callback set-view-mode(string);
+    
+    // Callback for refresh data
+    callback refresh-data();
+    
+    // Callback for select vessel (detail view)
+    callback select-vessel(string);
+    
+    // Callback for close detail
+    callback close-detail();
+    
+    // Internal state for card/list views
+    in-out property <int> current-sort-column: 0;
+    in-out property <bool> sort-ascending: true;
     
     Rectangle {
         background: #f5f5f5;
@@ -51,23 +88,183 @@ export component AppWindow inherits Window {
                 font-weight: 700;
                 color: #ffffff;
             }
-        }
-        
-        // Notification status indicator
-        Rectangle {
-            x: parent.width - 200px;
-            y: (60px - 30px) / 2;
-            width: 180px;
-            height: 30px;
-            background: #27ae60;
-            border-radius: 4px;
             
-            Text {
-                x: 10px;
-                y: (parent.height - 16px) / 2;
-                text: "Notifications: " + notification-status;
-                font-size: 12px;
-                color: #ffffff;
+            // View mode buttons
+            Rectangle {
+                x: 320px;
+                y: (parent.height - 30px) / 2;
+                height: 30px;
+                width: 240px;
+                background: transparent;
+                
+                // Table view button
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: 70px;
+                    height: 30px;
+                    background: view-mode == "table" ? #3498db : #34495e;
+                    border-radius: 4px;
+                    
+                    Text {
+                        x: 5px;
+                        y: (parent.height - 14px) / 2;
+                        text: "Table";
+                        font-size: 12px;
+                        color: #ffffff;
+                    }
+                    
+                    TouchArea {
+                        width: parent.width;
+                        height: parent.height;
+                        clicked => {
+                            view-mode = "table";
+                            set-view-mode("table");
+                        }
+                    }
+                }
+                
+                // Card view button
+                Rectangle {
+                    x: 80px;
+                    y: 0;
+                    width: 70px;
+                    height: 30px;
+                    background: view-mode == "card" ? #3498db : #34495e;
+                    border-radius: 4px;
+                    
+                    Text {
+                        x: 5px;
+                        y: (parent.height - 14px) / 2;
+                        text: "Cards";
+                        font-size: 12px;
+                        color: #ffffff;
+                    }
+                    
+                    TouchArea {
+                        width: parent.width;
+                        height: parent.height;
+                        clicked => {
+                            view-mode = "card";
+                            set-view-mode("card");
+                        }
+                    }
+                }
+                
+                // Timeline view button
+                Rectangle {
+                    x: 160px;
+                    y: 0;
+                    width: 70px;
+                    height: 30px;
+                    background: view-mode == "timeline" ? #3498db : #34495e;
+                    border-radius: 4px;
+                    
+                    Text {
+                        x: 5px;
+                        y: (parent.height - 14px) / 2;
+                        text: "Timeline";
+                        font-size: 12px;
+                        color: #ffffff;
+                    }
+                    
+                    TouchArea {
+                        width: parent.width;
+                        height: parent.height;
+                        clicked => {
+                            view-mode = "timeline";
+                            set-view-mode("timeline");
+                        }
+                    }
+                }
+            }
+            
+            // Refresh button
+            Rectangle {
+                x: parent.width - 180px;
+                y: (parent.height - 30px) / 2;
+                width: 30px;
+                height: 30px;
+                background: #27ae60;
+                border-radius: 4px;
+                
+                Text {
+                    x: 5px;
+                    y: (parent.height - 14px) / 2;
+                    text: "↻";
+                    font-size: 16px;
+                    color: #ffffff;
+                }
+                
+                TouchArea {
+                    width: parent.width;
+                    height: parent.height;
+                    clicked => {
+                        refresh-data();
+                    }
+                }
+            }
+            
+            // Settings button
+            Rectangle {
+                x: parent.width - 140px;
+                y: (parent.height - 30px) / 2;
+                width: 30px;
+                height: 30px;
+                background: #95a5a6;
+                border-radius: 4px;
+                
+                Text {
+                    x: 8px;
+                    y: (parent.height - 14px) / 2;
+                    text: "[=]";
+                    font-size: 12px;
+                    color: #ffffff;
+                }
+                
+                TouchArea {
+                    width: parent.width;
+                    height: parent.height;
+                    clicked => {
+                        show-settings = !show-settings;
+                    }
+                }
+            }
+            
+            // Freshness indicator
+            Rectangle {
+                x: parent.width - 100px;
+                y: (parent.height - 30px) / 2;
+                width: 90px;
+                height: 30px;
+                background: freshness-minutes < 0 ? #95a5a6 : (freshness-minutes < 5 ? #27ae60 : (freshness-minutes < 30 ? #f39c12 : #e74c3c));
+                border-radius: 4px;
+                
+                Text {
+                    x: 5px;
+                    y: (parent.height - 14px) / 2;
+                    text: freshness-minutes < 0 ? "No data" : (freshness-minutes < 60 ? "#{freshness-minutes}m" : "#{freshness-minutes / 60}h");
+                    font-size: 11px;
+                    color: #ffffff;
+                }
+            }
+            
+            // Notification status indicator
+            Rectangle {
+                x: parent.width - 280px;
+                y: (parent.height - 30px) / 2;
+                width: 70px;
+                height: 30px;
+                background: notifications-enabled ? #27ae60 : #e74c3c;
+                border-radius: 4px;
+                
+                Text {
+                    x: 5px;
+                    y: (parent.height - 14px) / 2;
+                    text: notifications-enabled ? "Notif On" : "Notif Off";
+                    font-size: 11px;
+                    color: #ffffff;
+                }
             }
         }
         
@@ -80,162 +277,420 @@ export component AppWindow inherits Window {
             background: #ffffff;
             border-radius: 8px;
             
-            // Monitoring controls section
-            Rectangle {
+            // TABLE VIEW
+            if view-mode == "table" : Rectangle {
+                width: parent.width - 40px;
+                height: parent.height - 40px;
                 x: 20px;
                 y: 20px;
-                width: parent.width - 40px;
-                height: 100px;
-                background: #ecf0f1;
-                border-radius: 4px;
                 
-                Text {
-                    x: 15px;
-                    y: 15px;
-                    text: "Monitoring Status: " + monitoring-status;
-                    font-size: 16px;
-                    font-weight: 700;
-                    color: #2c3e50;
-                }
-                
-                // Status indicator
+                // Table header
                 Rectangle {
-                    x: 15px;
-                    y: 45px;
-                    width: 12px;
-                    height: 12px;
-                    background: is-monitoring ? #27ae60 : #95a5a6;
-                    border-radius: 6px;
-                }
-                
-                Text {
-                    x: 35px;
-                    y: 43px;
-                    text: is-monitoring ? "Active" : "Stopped";
-                    font-size: 14px;
-                    color: #7f8c8d;
-                }
-                
-                // Favorites count
-                Text {
-                    x: 15px;
-                    y: 70px;
-                    text: "Watching " + favorite-count + " vessels";
-                    font-size: 14px;
-                    color: #7f8c8d;
-                }
-            }
-            
-            // Quiet hours section
-            Rectangle {
-                x: 20px;
-                y: 140px;
-                width: parent.width - 40px;
-                height: 80px;
-                background: #ecf0f1;
-                border-radius: 4px;
-                
-                Text {
-                    x: 15px;
-                    y: 15px;
-                    text: "Quiet Hours";
-                    font-size: 16px;
-                    font-weight: 700;
-                    color: #2c3e50;
-                }
-                
-                Text {
-                    x: 15px;
-                    y: 45px;
-                    text: quiet-hours-enabled ? 
-                        "Enabled: " + quiet-hours-start + " to " + quiet-hours-end :
-                        "Disabled";
-                    font-size: 14px;
-                    color: #7f8c8d;
-                }
-            }
-            
-            // Notifications section
-            Rectangle {
-                x: 20px;
-                y: 240px;
-                width: parent.width - 40px;
-                height: 80px;
-                background: #ecf0f1;
-                border-radius: 4px;
-                
-                Text {
-                    x: 15px;
-                    y: 15px;
-                    text: "Notifications";
-                    font-size: 16px;
-                    font-weight: 700;
-                    color: #2c3e50;
-                }
-                
-                Text {
-                    x: 15px;
-                    y: 45px;
-                    text: notifications-enabled ? 
-                        "OS Notifications: Enabled" :
-                        "OS Notifications: Disabled (click to enable)";
-                    font-size: 14px;
-                    color: notifications-enabled ? #27ae60 : #e74c3c;
-                }
-                
-                // Touch area for clicking to enable notifications
-                TouchArea {
+                    x: 0;
+                    y: 0;
                     width: parent.width;
-                    height: parent.height;
-                    clicked => {
-                        request-notification-permission();
+                    height: 40px;
+                    background: #ecf0f1;
+                    border-radius: 4px;
+                    
+                    // Name column header
+                    Rectangle {
+                        x: 10px;
+                        y: 0;
+                        width: 200px;
+                        height: 40px;
+                        
+                        Text {
+                            x: 5px;
+                            y: (parent.height - 16px) / 2;
+                            text: "Vessel Name";
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: #2c3e50;
+                        }
+                        
+                        TouchArea {
+                            width: parent.width;
+                            height: parent.height;
+                            clicked => {
+                                current-sort-column = 0;
+                                sort-ascending = !sort-ascending;
+                            }
+                        }
+                    }
+                    
+                    // Status column header
+                    Rectangle {
+                        x: 220px;
+                        y: 0;
+                        width: 120px;
+                        height: 40px;
+                        
+                        Text {
+                            x: 5px;
+                            y: (parent.height - 16px) / 2;
+                            text: "Status";
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: #2c3e50;
+                        }
+                        
+                        TouchArea {
+                            width: parent.width;
+                            height: parent.height;
+                            clicked => {
+                                current-sort-column = 1;
+                                sort-ascending = !sort-ascending;
+                            }
+                        }
+                    }
+                    
+                    // Next Arrival column header
+                    Rectangle {
+                        x: 350px;
+                        y: 0;
+                        width: 200px;
+                        height: 40px;
+                        
+                        Text {
+                            x: 5px;
+                            y: (parent.height - 16px) / 2;
+                            text: "Next Arrival";
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: #2c3e50;
+                        }
+                        
+                        TouchArea {
+                            width: parent.width;
+                            height: parent.height;
+                            clicked => {
+                                current-sort-column = 2;
+                                sort-ascending = !sort-ascending;
+                            }
+                        }
+                    }
+                    
+                    // Port column header
+                    Rectangle {
+                        x: 560px;
+                        y: 0;
+                        width: 150px;
+                        height: 40px;
+                        
+                        Text {
+                            x: 5px;
+                            y: (parent.height - 16px) / 2;
+                            text: "Port";
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: #2c3e50;
+                        }
+                        
+                        TouchArea {
+                            width: parent.width;
+                            height: parent.height;
+                            clicked => {
+                                current-sort-column = 3;
+                                sort-ascending = !sort-ascending;
+                            }
+                        }
+                    }
+                }
+                
+                // Table content placeholder
+                ScrollView {
+                    x: 0;
+                    y: 50px;
+                    width: parent.width;
+                    height: parent.height - 50px;
+                    
+                    Text {
+                        x: 10px;
+                        y: 20px;
+                        text: "Click refresh to load vessel data";
+                        font-size: 14px;
+                        color: #95a5a6;
                     }
                 }
             }
             
-            // Favorites management section
-            Rectangle {
-                x: 20px;
-                y: 340px;
+            // CARD VIEW
+            if view-mode == "card" : Rectangle {
                 width: parent.width - 40px;
-                height: 140px;
-                background: #ecf0f1;
-                border-radius: 4px;
+                height: parent.height - 40px;
+                x: 20px;
+                y: 20px;
+                
+                ScrollView {
+                    width: parent.width;
+                    height: parent.height;
+                    
+                    Text {
+                        x: 10px;
+                        y: 20px;
+                        text: "Card view - Click refresh to load vessel data";
+                        font-size: 14px;
+                        color: #95a5a6;
+                    }
+                }
+            }
+            
+            // TIMELINE VIEW
+            if view-mode == "timeline" : Rectangle {
+                width: parent.width - 40px;
+                height: parent.height - 40px;
+                x: 20px;
+                y: 20px;
+                
+                ScrollView {
+                    width: parent.width;
+                    height: parent.height;
+                    
+                    Text {
+                        x: 10px;
+                        y: 20px;
+                        text: "Timeline view - Click refresh to load vessel schedules";
+                        font-size: 14px;
+                        color: #95a5a6;
+                    }
+                }
+            }
+            
+            // Instructions at bottom
+            Text {
+                x: 20px;
+                y: parent.height - 40px;
+                text: "Ctrl+Shift+M: Minimize to tray | Ctrl+,: Settings | View: Table/Cards/Timeline";
+                font-size: 11px;
+                color: #95a5a6;
+            }
+        }
+        
+        // Settings panel (overlay)
+        if show-settings : Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            background: #00000080;
+            
+            Rectangle {
+                x: (parent.width - 400px) / 2;
+                y: (parent.height - 350px) / 2;
+                width: 400px;
+                height: 350px;
+                background: #ffffff;
+                border-radius: 8px;
+                border-width: 2px;
+                border-color: #3498db;
                 
                 Text {
-                    x: 15px;
-                    y: 15px;
-                    text: "Favorites Management";
-                    font-size: 16px;
+                    x: 20px;
+                    y: 20px;
+                    text: "Settings";
+                    font-size: 20px;
                     font-weight: 700;
                     color: #2c3e50;
                 }
                 
-                Text {
-                    x: 15px;
-                    y: 40px;
-                    text: "Add vessels to monitor their schedules";
-                    font-size: 14px;
-                    color: #7f8c8d;
+                // Close button
+                Rectangle {
+                    x: parent.width - 50px;
+                    y: 15px;
+                    width: 30px;
+                    height: 30px;
+                    background: #e74c3c;
+                    border-radius: 4px;
+                    
+                    Text {
+                        x: 10px;
+                        y: (parent.height - 14px) / 2;
+                        text: "X";
+                        font-size: 14px;
+                        color: #ffffff;
+                        font-weight: 700;
+                    }
+                    
+                    TouchArea {
+                        width: parent.width;
+                        height: parent.height;
+                        clicked => {
+                            show-settings = false;
+                        }
+                    }
                 }
                 
-                // Instructions text
-                Text {
-                    x: 15px;
-                    y: 65px;
-                    text: "Use the import button or add favorites via the system tray menu";
-                    font-size: 12px;
-                    color: #95a5a6;
+                // Quiet hours section
+                Rectangle {
+                    x: 20px;
+                    y: 60px;
+                    width: parent.width - 40px;
+                    height: 80px;
+                    background: #ecf0f1;
+                    border-radius: 4px;
+                    
+                    Text {
+                        x: 15px;
+                        y: 15px;
+                        text: "Quiet Hours";
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: #2c3e50;
+                    }
+                    
+                    Text {
+                        x: 15px;
+                        y: 40px;
+                        text: quiet-hours-enabled ? 
+                            "Enabled: " + quiet-hours-start + " to " + quiet-hours-end :
+                            "Disabled";
+                        font-size: 13px;
+                        color: #7f8c8d;
+                    }
+                }
+                
+                // Notifications section
+                Rectangle {
+                    x: 20px;
+                    y: 150px;
+                    width: parent.width - 40px;
+                    height: 60px;
+                    background: #ecf0f1;
+                    border-radius: 4px;
+                    
+                    Text {
+                        x: 15px;
+                        y: 15px;
+                        text: "Notifications";
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: #2c3e50;
+                    }
+                    
+                    Text {
+                        x: 15px;
+                        y: 38px;
+                        text: notifications-enabled ? "OS Notifications: Enabled" : "OS Notifications: Disabled";
+                        font-size: 12px;
+                        color: notifications-enabled ? #27ae60 : #e74c3c;
+                    }
+                    
+                    TouchArea {
+                        width: parent.width;
+                        height: parent.height;
+                        clicked => {
+                            request-notification-permission();
+                        }
+                    }
+                }
+                
+                // Keyboard shortcuts info
+                Rectangle {
+                    x: 20px;
+                    y: 220px;
+                    width: parent.width - 40px;
+                    height: 80px;
+                    background: #ecf0f1;
+                    border-radius: 4px;
+                    
+                    Text {
+                        x: 15px;
+                        y: 15px;
+                        text: "Keyboard Shortcuts";
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: #2c3e50;
+                    }
+                    
+                    Text {
+                        x: 15px;
+                        y: 40px;
+                        text: "Ctrl+Shift+M - Minimize to tray";
+                        font-size: 12px;
+                        color: #7f8c8d;
+                    }
+                    
+                    Text {
+                        x: 15px;
+                        y: 58px;
+                        text: "Ctrl+, - Open settings";
+                        font-size: 12px;
+                        color: #7f8c8d;
+                    }
                 }
             }
+        }
+        
+        // Vessel detail modal
+        if show-detail : Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            background: #00000080;
             
-            // Instructions
-            Text {
-                x: 20px;
-                y: parent.height - 60px;
-                text: "Use the system tray icon to control monitoring. Right-click for options.";
-                font-size: 12px;
-                color: #95a5a6;
+            Rectangle {
+                x: (parent.width - 600px) / 2;
+                y: (parent.height - 500px) / 2;
+                width: 600px;
+                height: 500px;
+                background: #ffffff;
+                border-radius: 8px;
+                border-width: 2px;
+                border-color: #3498db;
+                
+                Text {
+                    x: 20px;
+                    y: 20px;
+                    text: "Vessel: " + detail-vessel-name;
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: #2c3e50;
+                }
+                
+                // Close button
+                Rectangle {
+                    x: parent.width - 50px;
+                    y: 15px;
+                    width: 30px;
+                    height: 30px;
+                    background: #e74c3c;
+                    border-radius: 4px;
+                    
+                    Text {
+                        x: 10px;
+                        y: (parent.height - 14px) / 2;
+                        text: "X";
+                        font-size: 14px;
+                        color: #ffffff;
+                        font-weight: 700;
+                    }
+                    
+                    TouchArea {
+                        width: parent.width;
+                        height: parent.height;
+                        clicked => {
+                            close-detail();
+                        }
+                    }
+                }
+                
+                // Schedule details
+                ScrollView {
+                    x: 20px;
+                    y: 60px;
+                    width: parent.width - 40px;
+                    height: parent.height - 80px;
+                    
+                    Text {
+                        x: 10px;
+                        y: 20px;
+                        text: "Port call schedule will be displayed here";
+                        font-size: 14px;
+                        color: #95a5a6;
+                    }
+                }
             }
         }
     }
