@@ -10,8 +10,9 @@ use std::sync::Arc;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager,
+    Emitter, Manager,
 };
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
 // Include Slint generated code
 slint::include_modules!();
@@ -98,6 +99,7 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(monitor_state)
         .manage(app_state)
         .setup(move |app| {
@@ -106,12 +108,34 @@ pub fn run() {
                 log::error!("Failed to setup tray: {}", e);
             }
             
-            // Get app handle for async operations
-            let app_handle = app.handle().clone();
+            // Register global shortcuts
+            let app_handle_shortcut = app.handle().clone();
             
-            // Load persisted state (move app_handle into async block)
+            // Ctrl+Shift+M: Minimize to tray
+            let minimize_shortcut: Shortcut = "ctrl+shift+m".parse().unwrap();
+            app.global_shortcut().on_shortcut(minimize_shortcut, move |_app, _shortcut, _event| {
+                if let Some(window) = app_handle_shortcut.get_webview_window("main") {
+                    let _ = window.hide();
+                    log::info!("Window minimized to tray via keyboard shortcut");
+                }
+            }).ok();
+            
+            // Ctrl+,: Open settings (emit event to frontend)
+            let settings_shortcut: Shortcut = "ctrl+,".parse().unwrap();
+            let app_handle_settings = app.handle().clone();
+            app.global_shortcut().on_shortcut(settings_shortcut, move |_app, _shortcut, _event| {
+                if let Some(window) = app_handle_settings.get_webview_window("main") {
+                    let _ = window.emit("open-settings", ());
+                    log::info!("Settings shortcut triggered");
+                }
+            }).ok();
+            
+            log::info!("Global shortcuts registered: Ctrl+Shift+M (minimize), Ctrl+, (settings)");
+            
+            // Get app handle for async operations
+            let app_handle_async = app.handle().clone();
             let app_state_inner = app_state_clone.clone();
-            let app_handle_load = app_handle.clone();
+            let app_handle_load = app_handle_async.clone();
             tauri::async_runtime::spawn(async move {
                 match state::load_state(app_handle_load).await {
                     Ok(config) => {
@@ -127,7 +151,7 @@ pub fn run() {
             
             // Start background scheduler with app handle
             let monitor_state_inner = monitor_state_clone.clone();
-            let app_handle_scheduler = app_handle.clone();
+            let app_handle_scheduler = app_handle_async.clone();
             tauri::async_runtime::spawn(async move {
                 let scheduler = scheduler::Scheduler::with_app_handle(monitor_state_inner.clone(), 300, app_handle_scheduler);
                 scheduler.run().await;
