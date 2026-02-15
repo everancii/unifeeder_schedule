@@ -8,18 +8,13 @@ use tokio::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
 /// Monitoring status
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Default)]
 pub enum MonitorStatus {
+    #[default]
     Stopped,
     Active,
     Paused,
     Error,
-}
-
-impl Default for MonitorStatus {
-    fn default() -> Self {
-        MonitorStatus::Stopped
-    }
 }
 
 /// Schedule change types
@@ -67,6 +62,20 @@ impl MonitorState {
     
     pub fn set_running(&self, running: bool) {
         self.is_running.store(running, Ordering::SeqCst);
+    }
+    
+    /// Update the previous snapshot with current vessel list
+    pub async fn update_snapshot(&self, vessels: Vec<String>) {
+        let snapshot = ScheduleSnapshot {
+            vessels,
+            last_update: chrono::Utc::now().to_rfc3339(),
+        };
+        *self.previous_snapshot.lock().await = Some(snapshot);
+    }
+    
+    /// Get the previous snapshot for comparison
+    pub async fn get_snapshot(&self) -> Option<ScheduleSnapshot> {
+        self.previous_snapshot.lock().await.clone()
     }
 }
 

@@ -5,6 +5,8 @@
 pub mod scraper;
 pub mod state;
 pub mod scheduler;
+pub mod database;
+pub mod notifications;
 
 // Include Slint generated code
 slint::include_modules!();

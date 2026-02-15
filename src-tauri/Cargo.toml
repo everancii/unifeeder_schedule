@@ -28,4 +28,11 @@ thiserror = "1"
 http = "1"
 chrono = { version = "0.4", features = ["serde"] }
 dirs = "5"
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+[target.'cfg(windows)'.dependencies]
+winrt-notification = "0.5"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+notify-rust = "4"
 
