@@ -1,8 +1,10 @@
 // State module - Application state management
+// Pure Slint version - no Tauri dependencies
 
 use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
 use tokio::sync::Mutex;
-use tauri::AppHandle;
 
 /// Persisted monitoring configuration
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -92,27 +94,41 @@ impl AppState {
     }
 }
 
-/// Load state from store (takes owned AppHandle)
-pub async fn load_state(app: AppHandle) -> Result<MonitorConfig, String> {
-    use tauri_plugin_store::StoreExt;
-    
-    let store = app.store("state.json").map_err(|e| e.to_string())?;
-    
-    if let Some(config) = store.get("monitor_config") {
-        if let Ok(config) = serde_json::from_value::<MonitorConfig>(config.clone()) {
-            return Ok(config);
-        }
-    }
-    
-    Ok(MonitorConfig::default())
+/// Get the state file path
+fn get_state_path() -> PathBuf {
+    let mut path = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
+    path.push("unifeeder-schedule");
+    fs::create_dir_all(&path).ok();
+    path.push("state.json");
+    path
 }
 
-/// Save state to store (takes owned AppHandle)
-pub async fn save_state(app: AppHandle, config: &MonitorConfig) -> Result<(), String> {
-    use tauri_plugin_store::StoreExt;
+/// Load state from file
+pub async fn load_state() -> Result<MonitorConfig, String> {
+    let path = get_state_path();
     
-    let store = app.store("state.json").map_err(|e| e.to_string())?;
-    store.set("monitor_config", serde_json::json!(config));
-    store.save().map_err(|e| e.to_string())?;
+    if !path.exists() {
+        return Ok(MonitorConfig::default());
+    }
+    
+    let content = fs::read_to_string(&path)
+        .map_err(|e| format!("Failed to read state file: {}", e))?;
+    
+    let config: MonitorConfig = serde_json::from_str(&content)
+        .map_err(|e| format!("Failed to parse state file: {}", e))?;
+    
+    Ok(config)
+}
+
+/// Save state to file
+pub async fn save_state(config: &MonitorConfig) -> Result<(), String> {
+    let path = get_state_path();
+    
+    let content = serde_json::to_string_pretty(config)
+        .map_err(|e| format!("Failed to serialize state: {}", e))?;
+    
+    fs::write(&path, content)
+        .map_err(|e| format!("Failed to write state file: {}", e))?;
+    
     Ok(())
 }
