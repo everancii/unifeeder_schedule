@@ -14,8 +14,8 @@
 | Attribute | Value |
 |-----------|-------|
 | **Current Phase** | 7 - Pure Slint (No WebView) |
-| **Status** | In progress - plan 07-04 complete |
-| **Progress Bar** | [████████░░░] 40% |
+| **Status** | Complete - plan 07-05 complete |
+| **Progress Bar** | [██████████] 100% |
 
 ---
 
@@ -24,8 +24,8 @@
 | Metric | Value | Notes |
 |--------|-------|-------|
 | **Total Phases** | 8 | Phase 7 is pure Slint rewrite |
-| **Total Plans** | 4 | In phase 07-pure-slint |
-| **Plans Completed** | 4 | In phase 07-pure-slint |
+| **Total Plans** | 5 | 5 complete |
+| **Plans Completed** | 5 | In phase 07-pure-slint |
 | **Total Requirements** | 40 | Across all phases |
 | **V1 Requirements** | 10 | From PROJECT.md Active section |
 | **Research Completed** | 5/5 | All research files present |
@@ -71,9 +71,10 @@
 | Pure Slint | Decided | Native rendering, no WebView |
 | Slint 1.8 | Decided | Current stable version |
 | reqwest | Decided | Industry standard, 23M+ downloads/month |
-| SQLite for favorites | Pending | rusqlite for complex queries |
+| SQLite for favorites | Decided | rusqlite for complex queries |
 | 5-minute interval | Decided | Standard for shipping schedules |
 | Quiet hours default | Decided | 22:00-08:00 overnight |
+| Slint callback pattern | Decided | Return SharedString for 1.x compatibility |
 
 ### Pending Decisions
 
@@ -126,10 +127,11 @@
 27. **Executed plan 07-01:** Converted to pure Slint (no WebView) - initialized project structure
 28. **Executed plan 07-03:** Implemented core UI in Slint with timeline view
 29. **Executed plan 07-04:** Built native release executable and verified no WebView
+30. **Executed plan 07-05:** Wired UI buttons to backend callbacks (gap closure)
 
 ### What's Next
 
-1. Phase 7 (Pure Slint) - plan 07-04 complete
+1. Phase 7 (Pure Slint) complete - all 5 plans done
 2. Ready for Phase 8 (if planned)
 
 ### Notes for Next Session
@@ -167,7 +169,8 @@
 - 07-02: Rust backend modules moved (scraper, scheduler, database, notifications)
 - 07-03: Core UI implemented in Slint with timeline view
 - 07-04: Built native release executable and verified no WebView
-- Phase 7 (Slint Integration) is complete
+- 07-05: Wired UI buttons to backend callbacks (gap closure)
+- Phase 7 (Slint Integration) is complete - all 5 plans done (07-01 through 07-05)
 - Completed plans:
   - 01-01: Tauri 2.0 project initialized
   - 01-02: Plugins and module structure configured
@@ -218,4 +221,4 @@
 
 ---
 
-*Last updated: 2026-02-15*
+*Last updated: 2026-02-16*
