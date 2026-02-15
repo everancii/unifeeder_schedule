@@ -14,8 +14,8 @@
 | Attribute | Value |
 |-----------|-------|
 | **Current Phase** | 7 - Pure Slint (No WebView) |
-| **Status** | In progress - plan 07-01 complete |
-| **Progress Bar** | [░░░░░░░░░░] 5% |
+| **Status** | In progress - plan 07-02 complete |
+| **Progress Bar** | [░░░░░░░░░░] 10% |
 
 ---
 
@@ -25,7 +25,7 @@
 |--------|-------|-------|
 | **Total Phases** | 8 | Phase 7 is pure Slint rewrite |
 | **Total Plans** | 4 | In phase 07-pure-slint |
-| **Plans Completed** | 1 | 07-01 done |
+| **Plans Completed** | 2 | 07-01, 07-02 done |
 | **Total Requirements** | 40 | Across all phases |
 | **V1 Requirements** | 10 | From PROJECT.md Active section |
 | **Research Completed** | 5/5 | All research files present |
@@ -124,6 +124,7 @@
 25. **Executed plan 06-02:** Added keyboard shortcuts and freshness indicators
 26. **Executed plan 06-03:** Added schedule details commands and final polish
 27. **Executed plan 07-01:** Converted to pure Slint (no WebView) - initialized project structure
+28. **Executed plan 07-02:** Moved Rust backend modules (scraper, scheduler, database, notifications)
 
 ### What's Next
 
@@ -161,6 +162,7 @@
   - 06-02: Keyboard shortcuts and freshness indicators
   - 06-03: Schedule details and final polish
   - 07-01: Pure Slint project structure initialized
+- 07-02: Rust backend modules moved (scraper, scheduler, database, notifications)
 - Phase 7 (Slint Integration) is complete
 - Completed plans:
   - 01-01: Tauri 2.0 project initialized
