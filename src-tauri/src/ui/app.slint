@@ -164,6 +164,14 @@ export component App inherits Window {
     preferred-width: 1000px;
     preferred-height: 700px;
     
+    // Callbacks - these are implemented in Rust lib.rs
+    callback load_vessels() -> string;
+    callback fetch_schedules(string) -> string;
+    callback add_favorite(string, string) -> string;
+    callback get_favorites() -> string;
+    callback start_monitoring(string) -> string;
+    callback stop_monitoring() -> string;
+    
     // State - managed by backend
     property <[Vessel]> all-vessels: [];
     property <[string]> favorites: [];
@@ -226,7 +234,16 @@ export component App inherits Window {
             Button {
                 text: "Load Vessels";
                 clicked => {
-                    status-message = "Loading vessels from Unifeeder...";
+                    root.status-message = "Loading vessels from Unifeeder...";
+                    root.is-loading = true;
+                    let result = root.load_vessels();
+                    if result != "" && result != "ERROR" {
+                        // Parse vessel JSON and populate dropdown
+                        root.status-message = "Vessels loaded - select one from dropdown";
+                    } else {
+                        root.status-message = "Failed to load vessels";
+                    }
+                    root.is-loading = false;
                 }
             }
         }
@@ -268,7 +285,15 @@ export component App inherits Window {
                 enabled: selected-vessel-key != "";
                 clicked => {
                     if selected-vessel-key != "" {
-                        status-message = "Fetching schedules...";
+                        root.status-message = "Fetching schedules...";
+                        root.is-loading = true;
+                        let result = root.fetch_schedules(selected-vessel-key);
+                        if result != "" && result != "ERROR" {
+                            root.status-message = "Schedules loaded - showing timeline";
+                        } else {
+                            root.status-message = "Failed to fetch schedules";
+                        }
+                        root.is-loading = false;
                     }
                 }
             }
@@ -277,12 +302,14 @@ export component App inherits Window {
                 text: is-monitoring ? "Stop Monitoring" : "Start Monitoring";
                 enabled: selected-vessel-key != "";
                 clicked => {
-                    if is-monitoring {
-                        is-monitoring = false;
-                        status-message = "Monitoring stopped";
+                    if root.is-monitoring {
+                        root.stop_monitoring();
+                        root.is-monitoring = false;
+                        root.status-message = "Monitoring stopped";
                     } else {
-                        is-monitoring = true;
-                        status-message = "Monitoring started";
+                        root.start_monitoring(selected-vessel-key);
+                        root.is-monitoring = true;
+                        root.status-message = "Monitoring started - checking every 5 minutes";
                     }
                 }
             }
@@ -295,7 +322,12 @@ export component App inherits Window {
                 enabled: selected-vessel-key != "";
                 clicked => {
                     if selected-vessel-key != "" {
-                        status-message = "Added to favorites";
+                        let result = root.add_favorite(selected-vessel-key, selected-vessel);
+                        if result == "OK" {
+                            root.status-message = "Added to favorites";
+                        } else {
+                            root.status-message = "Failed to add favorite";
+                        }
                     }
                 }
             }
@@ -310,7 +342,6 @@ export component App inherits Window {
                 text: status-message;
                 font-size: 12px;
                 vertical-alignment: center;
-                padding-left: 10px;
             }
         }
         
