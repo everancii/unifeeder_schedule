@@ -222,6 +222,57 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 
 ---
 
+## Phase 7: Slint with Tauri
+
+**Goal:** Use Slint UI framework within Tauri for better Rust integration - Slint renders in Tauri WebView, providing the bridge between Rust backend and Slint UI.
+
+### Dependencies
+- Phase 1 complete (requires Tauri setup)
+
+### Requirements
+- [ ] Set up Slint project structure within Tauri
+- [ ] Configure Tauri to work with Slint
+- [ ] Wire Slint UI callbacks to Tauri commands
+- [ ] Verify all existing functionality works with new UI
+
+### Success Criteria
+1. Application builds successfully with Tauri + Slint frontend
+2. All existing features accessible via Slint UI
+3. Better Rust-UI integration achieved via Tauri commands
+
+### Plans
+- [ ] 07-01-PLAN.md — Set up Tauri + Slint project structure
+- [ ] 07-02-PLAN.md — Configure Tauri commands for backend
+- [ ] 07-03-PLAN.md — Wire Slint UI to Tauri commands
+- [ ] 07-04-PLAN.md — Build and verify native executable
+
+---
+
+## Phase 8: Improve Timeline UI
+
+**Goal:** Make timeline view more polished with port details and expandable terminal information. Keep only Timeline view and Favorites.
+
+### Dependencies
+- Phase 5 complete (favorites)
+- Phase 6 complete (timeline)
+
+### Requirements
+- UI-POLISH-01: Make timeline view look like Python bot output
+- UI-POLISH-02: Add click on port to see all terminals
+- UI-POLISH-03: Simplify to only Timeline view (remove Table/Cards)
+- UI-POLISH-04: Show favorites list in sidebar or dropdown
+
+### Success Criteria
+1. Timeline shows ports with all terminals for each port
+2. Clicking a port expands to show all terminal details
+3. User can select which favorite vessel to view
+4. UI is clean and shows only essential information
+
+### Plans
+- [x] 08-01-PLAN.md — Improve timeline with port/terminal details (all-in-one plan)
+
+---
+
 ## Coverage Map
 
 | Phase | Requirements | Status |
@@ -230,9 +281,10 @@ Desktop application that monitors Unifeeder vessel schedules, periodically check
 | Phase 2 | SCRAP-01 through SCRAP-06 | ✓ Complete |
 | Phase 3 | MON-01 through MON-07 | ✓ Complete |
 | Phase 4 | NOTIF-01 through NOTIF-06 | ✓ Complete |
-| Phase 5 | FAV-01 through FAV-06 | Pending |
+| Phase 5 | FAV-01 through FAV-06 | ✓ Complete |
 | Phase 6 | UI-01 through UI-08 | ✓ Complete |
-| Phase 7 | Rewrite GUI into Slint | ✓ Complete |
+| Phase 7 | Pure Slint (No WebView) | ✓ Complete |
+| Phase 8 | UI-POLISH-01 through UI-POLISH-04 | ✓ Complete |
 
 ---
 
@@ -265,7 +317,8 @@ Phase 6 (UI Views)
 | 4 | Notifications & Polish | [▓▓▓▓▓▓▓▓▓▓] 100% (7/7 plans) - COMPLETE |
 | 5 | Data Import & Favorites | [▓▓▓▓▓▓▓▓▓▓] 100% (6/6 plans) - COMPLETE |
 | 6 | UI Views & Frontend Polish | [▓▓▓▓▓▓▓▓▓▓] 100% (3/3 plans) - COMPLETE |
-| 7 | Rewrite GUI into Slint | [▓▓▓▓▓▓▓▓▓▓] 100% (1/1 plans) - COMPLETE |
+| 7 | Pure Slint (No WebView) | [▓▓▓▓▓▓▓▓▓▓] 100% (7/7 plans) - COMPLETE |
+| 8 | Improve Timeline UI | [▓▓▓▓▓▓▓▓▓▓] 100% (1/1 plans) - COMPLETE |
 
 ---
 
