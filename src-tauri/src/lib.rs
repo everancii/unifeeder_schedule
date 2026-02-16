@@ -184,6 +184,32 @@ pub fn run() {
         slint::SharedString::from(result)
     });
     
+    // Set up callback: Remove Favorite
+    let state_for_remove_fav = app_state.clone();
+    app.on_remove_favorite(move |vessel_key: slint::SharedString| {
+        let state = state_for_remove_fav.clone();
+        let key = vessel_key.to_string();
+        
+        let result = std::thread::spawn(move || {
+            let rt = tokio::runtime::Runtime::new().unwrap();
+            rt.block_on(async {
+                let state = state.lock().await;
+                match state.database.remove_favorite(&key) {
+                    Ok(()) => {
+                        log::info!("Removed {} from favorites", key);
+                        "OK".to_string()
+                    }
+                    Err(e) => {
+                        log::error!("Failed to remove favorite: {}", e);
+                        "ERROR".to_string()
+                    }
+                }
+            })
+        }).join().unwrap();
+        
+        slint::SharedString::from(result)
+    });
+    
     // Set up callback: Start Monitoring
     let state_for_start = app_state.clone();
     app.on_start_monitoring(move |vessel_key: slint::SharedString| {

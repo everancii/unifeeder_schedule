@@ -33,126 +33,232 @@ component TimelineItem inherits Rectangle {
     in property <PortCall> port-call;
     in property <bool> is-first: false;
     in property <bool> is-last: false;
+    in-out property <bool> expanded: false;
     
-    HorizontalLayout {
-        spacing: 15px;
+    // Click handler using invisible button overlay
+    callback toggle-expand();
+    
+    VerticalLayout {
+        spacing: 4px;
         
-        // Timeline indicator
-        VerticalLayout {
-            width: 30px;
-            alignment: center;
+        // Main row
+        HorizontalLayout {
+            spacing: 15px;
             
-            // Top line
-            Rectangle {
-                width: 2px;
-                height: 20px;
-                background: is-first ? #ffffff : #cbd5e1;
+            // Timeline indicator
+            VerticalLayout {
+                width: 30px;
+                alignment: center;
+                
+                // Top line
+                Rectangle {
+                    width: 2px;
+                    height: 20px;
+                    background: is-first ? #ffffff : #cbd5e1;
+                }
+                
+                // Circle indicator
+                Rectangle {
+                    width: 14px;
+                    height: 14px;
+                    background: port-call.call-type == "Arrival" ? #3b82f6 : #22c55e;
+                }
+                
+                // Bottom line
+                Rectangle {
+                    width: 2px;
+                    height: 20px;
+                    background: is-last ? #ffffff : #cbd5e1;
+                }
             }
             
-            // Circle indicator
-            Rectangle {
-                width: 14px;
-                height: 14px;
-                background: port-call.call-type == "Arrival" ? #3b82f6 : #22c55e;
-            }
-            
-            // Bottom line
-            Rectangle {
-                width: 2px;
-                height: 20px;
-                background: is-last ? #ffffff : #cbd5e1;
+            // Port call details
+            VerticalLayout {
+                spacing: 4px;
+                
+                // Port name and type row with expand button
+                HorizontalLayout {
+                    spacing: 8px;
+                    
+                    // Expand/collapse toggle button
+                    Button {
+                        width: 20px;
+                        height: 20px;
+                        text: root.expanded ? "v" : ">";
+                        padding: 0;
+                        clicked => {
+                            root.toggle-expand();
+                        }
+                    }
+                    
+                    Text {
+                        text: port-call.port-name;
+                        font-size: 15px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    
+                    Rectangle { horizontal-stretch: 1; }
+                    
+                    Text {
+                        text: port-call.call-type;
+                        font-size: 11px;
+                        font-weight: 600;
+                    }
+                }
+                
+                // Arrival info
+                HorizontalLayout {
+                    spacing: 5px;
+                    
+                    Text {
+                        text: "Arrival:";
+                        font-size: 12px;
+                        width: 55px;
+                    }
+                    
+                    Text {
+                        text: port-call.arrival;
+                        font-size: 12px;
+                    }
+                }
+                
+                // Departure info
+                HorizontalLayout {
+                    spacing: 5px;
+                    
+                    Text {
+                        text: "Departure:";
+                        font-size: 12px;
+                        width: 55px;
+                    }
+                    
+                    Text {
+                        text: port-call.departure;
+                        font-size: 12px;
+                    }
+                }
+                
+                // Service info
+                if port-call.service != "": 
+                    HorizontalLayout {
+                        spacing: 5px;
+                        
+                        Text {
+                            text: "Service:";
+                            font-size: 12px;
+                            width: 55px;
+                        }
+                        
+                        Text {
+                            text: port-call.service;
+                            font-size: 12px;
+                        }
+                    }
+                
+                // Voyage number
+                if port-call.voyage-number != "": 
+                    HorizontalLayout {
+                        spacing: 5px;
+                        
+                        Text {
+                            text: "Voyage:";
+                            font-size: 12px;
+                            width: 55px;
+                        }
+                        
+                        Text {
+                            text: port-call.voyage-number;
+                            font-size: 12px;
+                        }
+                    }
             }
         }
         
-        // Port call details
-        VerticalLayout {
-            spacing: 4px;
-            
-            // Port name and type
-            HorizontalLayout {
-                spacing: 8px;
+        // Terminal details - shown when expanded
+        if root.expanded:
+            VerticalLayout {
+                spacing: 6px;
+                padding-left: 54px;
                 
+                // Terminal header
                 Text {
-                    text: port-call.port-name;
-                    font-size: 15px;
-                    font-weight: 700;
-                }
-                
-                Rectangle { horizontal-stretch: 1; }
-                
-                Text {
-                    text: port-call.call-type;
-                    font-size: 11px;
+                    text: "Terminals:";
+                    font-size: 12px;
                     font-weight: 600;
+                    color: #475569;
                 }
+                
+                // Terminal items - iterate using for loop
+                for terminal[index] in port-call.terminals:
+                    Rectangle {
+                        background: #f8fafc;
+                        border-radius: 4px;
+                        padding: 8px;
+                        
+                        VerticalLayout {
+                            spacing: 2px;
+                            
+                            // Terminal name
+                            HorizontalLayout {
+                                spacing: 5px;
+                                
+                                Text {
+                                    text: "Terminal:";
+                                    font-size: 11px;
+                                    width: 60px;
+                                    color: #64748b;
+                                }
+                                
+                                Text {
+                                    text: terminal.name;
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                }
+                                
+                                Text {
+                                    text: "(" + terminal.code + ")";
+                                    font-size: 10px;
+                                    color: #94a3b8;
+                                }
+                            }
+                            
+                            // Terminal arrival
+                            HorizontalLayout {
+                                spacing: 5px;
+                                
+                                Text {
+                                    text: "Arrival:";
+                                    font-size: 11px;
+                                    width: 60px;
+                                    color: #64748b;
+                                }
+                                
+                                Text {
+                                    text: terminal.arrival;
+                                    font-size: 11px;
+                                }
+                            }
+                            
+                            // Terminal departure
+                            HorizontalLayout {
+                                spacing: 5px;
+                                
+                                Text {
+                                    text: "Departure:";
+                                    font-size: 11px;
+                                    width: 60px;
+                                    color: #64748b;
+                                }
+                                
+                                Text {
+                                    text: terminal.departure;
+                                    font-size: 11px;
+                                }
+                            }
+                        }
+                    }
             }
-            
-            // Arrival info
-            HorizontalLayout {
-                spacing: 5px;
-                
-                Text {
-                    text: "Arrival:";
-                    font-size: 12px;
-                    width: 55px;
-                }
-                
-                Text {
-                    text: port-call.arrival;
-                    font-size: 12px;
-                }
-            }
-            
-            // Departure info
-            HorizontalLayout {
-                spacing: 5px;
-                
-                Text {
-                    text: "Departure:";
-                    font-size: 12px;
-                    width: 55px;
-                }
-                
-                Text {
-                    text: port-call.departure;
-                    font-size: 12px;
-                }
-            }
-            
-            // Service info
-            if port-call.service != "": 
-                HorizontalLayout {
-                    spacing: 5px;
-                    
-                    Text {
-                        text: "Service:";
-                        font-size: 12px;
-                        width: 55px;
-                    }
-                    
-                    Text {
-                        text: port-call.service;
-                        font-size: 12px;
-                    }
-                }
-            
-            // Voyage number
-            if port-call.voyage-number != "": 
-                HorizontalLayout {
-                    spacing: 5px;
-                    
-                    Text {
-                        text: "Voyage:";
-                        font-size: 12px;
-                        width: 55px;
-                    }
-                    
-                    Text {
-                        text: port-call.voyage-number;
-                        font-size: 12px;
-                    }
-                }
-        }
     }
 }
 
@@ -169,6 +275,7 @@ export component App inherits Window {
     callback fetch_schedules(string) -> string;
     callback add_favorite(string, string) -> string;
     callback get_favorites() -> string;
+    callback remove_favorite(string) -> string;
     callback start_monitoring(string) -> string;
     callback stop_monitoring() -> string;
     
@@ -177,12 +284,17 @@ export component App inherits Window {
     property <[string]> vessel-names: ["Select Vessel..."];
     property <[string]> vessel-keys: [""];
     property <[string]> favorites: [];
+    property <[string]> favorite-names: ["View Favorites..."];
+    property <[string]> favorite-keys: [""];
+    property <string> selected-favorite: "";
+    property <string> selected-favorite-key: "";
     property <[PortCall]> current-schedule: [];
     property <string> selected-vessel: "";
     property <string> selected-vessel-key: "";
     property <string> status-message: "Select a vessel and click 'Fetch Schedules'";
     property <bool> is-loading: false;
     property <bool> is-monitoring: false;
+    property <int> schedule-count: 0;
     
     // Main layout
     VerticalLayout {
@@ -259,22 +371,68 @@ export component App inherits Window {
                 vertical-alignment: center;
             }
             
-            // No favorites message
-            if favorites.length == 0:
-                Text {
-                    text: "(none - add vessels after loading)";
-                    font-size: 12px;
-                    vertical-alignment: center;
-                    color: #94a3b8;
-                }
+            // Favorites dropdown selector
+            ComboBox {
+                width: 220px;
+                current-value: root.selected-favorite == "" ? "Select Favorite..." : root.selected-favorite;
+                model: root.favorite-names;
+            }
             
-            // Favorites count
-            if favorites.length > 0:
-                Text {
-                    text: favorites.length + " vessels";
-                    font-size: 12px;
-                    vertical-alignment: center;
+            Button {
+                text: "Load Favorites";
+                clicked => {
+                    root.status-message = "Loading favorites...";
+                    root.is-loading = true;
+                    let result = root.get_favorites();
+                    if result != "" && result != "ERROR" {
+                        root.status-message = "Favorites loaded - select from dropdown";
+                    } else {
+                        root.status-message = "Failed to load favorites";
+                    }
+                    root.is-loading = false;
                 }
+            }
+            
+            // Remove from favorites button
+            Button {
+                text: "Remove";
+                enabled: root.selected-favorite-key != "";
+                clicked => {
+                    if root.selected-favorite-key != "" {
+                        let result = root.remove_favorite(root.selected-favorite-key);
+                        if result == "OK" {
+                            root.status-message = "Removed from favorites";
+                            root.selected-favorite = "";
+                            root.selected-favorite-key = "";
+                        } else {
+                            root.status-message = "Failed to remove favorite";
+                        }
+                    }
+                }
+            }
+            
+            Rectangle { horizontal-stretch: 1; }
+            
+            // Quick load favorite
+            Button {
+                text: "Load Schedule";
+                enabled: root.selected-favorite-key != "";
+                clicked => {
+                    if root.selected-favorite-key != "" {
+                        root.selected-vessel = root.selected-favorite;
+                        root.selected-vessel-key = root.selected-favorite-key;
+                        root.status-message = "Fetching schedule for " + root.selected-favorite + "...";
+                        root.is-loading = true;
+                        let result = root.fetch_schedules(root.selected-favorite-key);
+                        if result != "" && result != "ERROR" {
+                            root.status-message = "Schedule loaded for " + root.selected-favorite;
+                        } else {
+                            root.status-message = "Failed to fetch schedule";
+                        }
+                        root.is-loading = false;
+                    }
+                }
+            }
         }
         
         // Action buttons
@@ -291,6 +449,8 @@ export component App inherits Window {
                         let result = root.fetch_schedules(selected-vessel-key);
                         if result != "" && result != "ERROR" {
                             root.status-message = "Schedules loaded - showing timeline";
+                            // Parse count from result (format: "OK:count")
+                            root.schedule-count = root.current-schedule.length;
                         } else {
                             root.status-message = "Failed to fetch schedules";
                         }
@@ -367,7 +527,7 @@ export component App inherits Window {
                         padding: 15px;
                         spacing: 15px;
                         
-                        if current-schedule.length == 0: 
+                        if root.schedule-count == 0: 
                             Text {
                                 text: "No schedule data. Select a vessel and click 'Fetch Schedules' to load timeline.";
                                 font-size: 14px;
@@ -379,7 +539,11 @@ export component App inherits Window {
                             TimelineItem {
                                 port-call: port;
                                 is-first: index == 0;
-                                is-last: index == current-schedule.length - 1;
+                                is-last: index == root.schedule-count - 1;
+                                expanded: false;
+                                toggle-expand() => {
+                                    self.expanded = !self.expanded;
+                                }
                             }
                     }
                 }
@@ -399,7 +563,7 @@ export component App inherits Window {
             Rectangle { horizontal-stretch: 1; }
             
             Text {
-                text: current-schedule.length > 0 ? "Showing " + current-schedule.length + " port calls" : "";
+                text: root.schedule-count > 0 ? "Showing " + root.schedule-count + " port calls" : "";
                 font-size: 11px;
                 color: #94a3b8;
             }
