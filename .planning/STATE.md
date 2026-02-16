@@ -13,9 +13,9 @@
 
 | Attribute | Value |
 |-----------|-------|
-| **Current Phase** | 7 - Pure Slint (No WebView) |
-| **Status** | Complete - plan 07-06 complete |
-| **Progress Bar** | [██████████] 100% |
+| **Current Phase** | 8 - Improve Timeline UI |
+| **Status** | In progress - plan 08-01 complete |
+| **Progress Bar** | [█░░░░░░░░░] 10% (1/10 plans) |
 
 ---
 
@@ -23,9 +23,9 @@
 
 | Metric | Value | Notes |
 |--------|-------|-------|
-| **Total Phases** | 8 | Phase 7 is pure Slint rewrite |
-| **Total Plans** | 6 | 6 complete |
-| **Plans Completed** | 6 | In phase 07-pure-slint |
+| **Total Phases** | 8 | Phase 8 is UI improvements |
+| **Total Plans** | 10 | 10 total in phase 8 |
+| **Plans Completed** | 1 | 08-01 complete |
 | **Total Requirements** | 40 | Across all phases |
 | **V1 Requirements** | 10 | From PROJECT.md Active section |
 | **Research Completed** | 5/5 | All research files present |
@@ -129,11 +129,12 @@
 29. **Executed plan 07-04:** Built native release executable and verified no WebView
 30. **Executed plan 07-05:** Wired UI buttons to backend callbacks (gap closure)
 31. **Executed plan 07-06:** Wired callback return data to UI properties
+32. **Executed plan 08-01:** Improved timeline UI with expandable terminals and favorites selector
 
 ### What's Next
 
-1. Phase 7 (Pure Slint) complete - all 6 plans done
-2. Ready for Phase 8 (if planned)
+1. Phase 8 (Improve Timeline UI) in progress
+2. Continue with additional Phase 8 plans
 
 ### Notes for Next Session
 
@@ -143,35 +144,8 @@
 - Phase 4 (Notifications & Polish) is complete
 - Phase 5 (Data Import & Favorites) is complete
 - Phase 6 (UI Views & Frontend Polish) is complete
-- Phase 7 (Pure Slint) - all 6 plans complete (07-01 through 07-06)
-- Phase 7 is complete
-- Completed plans:
-  - 01-01: Tauri 2.0 project initialized
-  - 01-02: Plugins and module structure configured
-  - 01-03: Production build verified
-  - 02-01: HTTP client dependencies and data models added
-  - 02-02: UnifeederClient with cookie session and connection pooling
-  - 02-03: Parsing functions ported from Python
-  - 02-04: Retry logic and scraping commands
-  - 03-01: Background scheduler with 5-minute intervals
-  - 03-02: System tray integration
-  - 03-03: State persistence
-  - 04-01: Notification plugin added
-  - 04-02: Notification permission and commands
-  - 04-03: Schedule change detection and quiet hours
-  - 04-04: Notification UI and click handling
-  - 05-01: SQLite database with rusqlite for favorites
-  - 05-02: JSON import with streaming for favorites
-  - 05-03: Favorites management UI section
-  - 06-01: Multiple view modes (Table, Card, Timeline)
-  - 06-02: Keyboard shortcuts and freshness indicators
-  - 06-03: Schedule details and final polish
-  - 07-01: Pure Slint project structure initialized
-- 07-02: Rust backend modules moved (scraper, scheduler, database, notifications)
-- 07-03: Core UI implemented in Slint with timeline view
-- 07-04: Built native release executable and verified no WebView
-- 07-05: Wired UI buttons to backend callbacks (gap closure)
-- Phase 7 (Slint Integration) is complete - all 5 plans done (07-01 through 07-05)
+- Phase 7 (Pure Slint) - all plans complete (07-01 through 07-06)
+- Phase 8 (Improve Timeline UI) - plan 08-01 complete
 - Completed plans:
   - 01-01: Tauri 2.0 project initialized
   - 01-02: Plugins and module structure configured
@@ -194,6 +168,12 @@
   - 06-02: Keyboard shortcuts and freshness indicators
   - 06-03: Schedule details and final polish
   - 07-01: Slint UI framework integrated
+  - 07-02: Rust backend modules moved (scraper, scheduler, database, notifications)
+  - 07-03: Core UI implemented in Slint with timeline view
+  - 07-04: Built native release executable and verified no WebView
+  - 07-05: Wired UI buttons to backend callbacks (gap closure)
+  - 07-06: Wired callback return data to UI properties
+  - 08-01: Improved timeline UI with expandable terminals and favorites selector
 
 ---
 
