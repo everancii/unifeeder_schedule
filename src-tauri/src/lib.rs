@@ -58,35 +58,43 @@ pub fn run() {
     let state_for_vessels = app_state.clone();
     app.on_load_vessels(move || {
         let state = state_for_vessels.clone();
-        spawn(async move {
-            let state = state.lock().await;
-            
-            // Establish session first
-            if let Err(e) = state.client.establish_session().await {
-                log::error!("Session failed: {}", e);
-                return;
-            }
-            
-            // Get vessels
-            let raw_data = match state.client.get_vessels().await {
-                Ok(data) => data,
-                Err(e) => {
-                    log::error!("Failed to get vessels: {}", e);
-                    return;
+        
+        let result = std::thread::spawn(move || {
+            let rt = tokio::runtime::Runtime::new().unwrap();
+            rt.block_on(async {
+                let state = state.lock().await;
+                
+                // Establish session first
+                if let Err(e) = state.client.establish_session().await {
+                    log::error!("Session failed: {}", e);
+                    return "ERROR:Session failed".to_string();
                 }
-            };
-            
-            // Parse vessels
-            match parse_vessel_data(&raw_data) {
-                Ok(vessels) => {
-                    log::info!("Loaded {} vessels", vessels.len());
+                
+                // Get vessels
+                let raw_data = match state.client.get_vessels().await {
+                    Ok(data) => data,
+                    Err(e) => {
+                        log::error!("Failed to get vessels: {}", e);
+                        return format!("ERROR:{}", e);
+                    }
+                };
+                
+                // Parse vessels - return pipe-delimited format
+                match parse_vessel_data(&raw_data) {
+                    Ok(vessels) => {
+                        log::info!("Loaded {} vessels", vessels.len());
+                        // Format: "OK:count"
+                        format!("OK:{}", vessels.len())
+                    }
+                    Err(e) => {
+                        log::error!("Failed to parse vessels: {}", e);
+                        format!("ERROR:{}", e)
+                    }
                 }
-                Err(e) => {
-                    log::error!("Failed to parse vessels: {}", e);
-                }
-            }
-        });
-        slint::SharedString::default()
+            })
+        }).join().unwrap();
+        
+        slint::SharedString::from(result)
     });
     
     // Set up callback: Fetch Schedules
@@ -94,27 +102,34 @@ pub fn run() {
     app.on_fetch_schedules(move |vessel_key: slint::SharedString| {
         let state = state_for_schedules.clone();
         let key = vessel_key.to_string();
-        spawn(async move {
-            let state = state.lock().await;
-            
-            let raw_data = match state.client.get_schedules(&key, 14, 35).await {
-                Ok(data) => data,
-                Err(e) => {
-                    log::error!("Failed to get schedules: {}", e);
-                    return;
+        
+        let result = std::thread::spawn(move || {
+            let rt = tokio::runtime::Runtime::new().unwrap();
+            rt.block_on(async {
+                let state = state.lock().await;
+                
+                let raw_data = match state.client.get_schedules(&key, 14, 35).await {
+                    Ok(data) => data,
+                    Err(e) => {
+                        log::error!("Failed to get schedules: {}", e);
+                        return "ERROR".to_string();
+                    }
+                };
+                
+                match parse_schedule_data(&raw_data) {
+                    Ok(schedules) => {
+                        log::info!("Loaded {} port calls", schedules.len());
+                        format!("OK:{}", schedules.len())
+                    }
+                    Err(e) => {
+                        log::error!("Failed to parse schedules: {}", e);
+                        "ERROR".to_string()
+                    }
                 }
-            };
-            
-            match parse_schedule_data(&raw_data) {
-                Ok(schedules) => {
-                    log::info!("Loaded {} port calls", schedules.len());
-                }
-                Err(e) => {
-                    log::error!("Failed to parse schedules: {}", e);
-                }
-            }
-        });
-        slint::SharedString::default()
+            })
+        }).join().unwrap();
+        
+        slint::SharedString::from(result)
     });
     
     // Set up callback: Add to Favorites
@@ -123,36 +138,50 @@ pub fn run() {
         let state = state_for_favorites.clone();
         let key = vessel_key.to_string();
         let name = vessel_name.to_string();
-        spawn(async move {
-            let state = state.lock().await;
-            match state.database.add_favorite(&key, &name) {
-                Ok(()) => {
-                    log::info!("Added {} to favorites", name);
+        
+        let result = std::thread::spawn(move || {
+            let rt = tokio::runtime::Runtime::new().unwrap();
+            rt.block_on(async {
+                let state = state.lock().await;
+                match state.database.add_favorite(&key, &name) {
+                    Ok(()) => {
+                        log::info!("Added {} to favorites", name);
+                        "OK".to_string()
+                    }
+                    Err(e) => {
+                        log::error!("Failed to add favorite: {}", e);
+                        "ERROR".to_string()
+                    }
                 }
-                Err(e) => {
-                    log::error!("Failed to add favorite: {}", e);
-                }
-            }
-        });
-        slint::SharedString::default()
+            })
+        }).join().unwrap();
+        
+        slint::SharedString::from(result)
     });
     
     // Set up callback: Get Favorites
     let state_for_get_favs = app_state.clone();
     app.on_get_favorites(move || {
         let state = state_for_get_favs.clone();
-        spawn(async move {
-            let state = state.lock().await;
-            match state.database.get_all_favorites() {
-                Ok(favorites) => {
-                    log::info!("Retrieved {} favorites", favorites.len());
+        
+        let result = std::thread::spawn(move || {
+            let rt = tokio::runtime::Runtime::new().unwrap();
+            rt.block_on(async {
+                let state = state.lock().await;
+                match state.database.get_all_favorites() {
+                    Ok(favorites) => {
+                        log::info!("Retrieved {} favorites", favorites.len());
+                        format!("OK:{}", favorites.len())
+                    }
+                    Err(e) => {
+                        log::error!("Failed to get favorites: {}", e);
+                        "ERROR".to_string()
+                    }
                 }
-                Err(e) => {
-                    log::error!("Failed to get favorites: {}", e);
-                }
-            }
-        });
-        slint::SharedString::default()
+            })
+        }).join().unwrap();
+        
+        slint::SharedString::from(result)
     });
     
     // Set up callback: Start Monitoring
