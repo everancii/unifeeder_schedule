@@ -14,7 +14,7 @@
 | Attribute | Value |
 |-----------|-------|
 | **Current Phase** | 7 - Pure Slint (No WebView) |
-| **Status** | Complete - plan 07-05 complete |
+| **Status** | Complete - plan 07-06 complete |
 | **Progress Bar** | [██████████] 100% |
 
 ---
@@ -24,8 +24,8 @@
 | Metric | Value | Notes |
 |--------|-------|-------|
 | **Total Phases** | 8 | Phase 7 is pure Slint rewrite |
-| **Total Plans** | 5 | 5 complete |
-| **Plans Completed** | 5 | In phase 07-pure-slint |
+| **Total Plans** | 6 | 6 complete |
+| **Plans Completed** | 6 | In phase 07-pure-slint |
 | **Total Requirements** | 40 | Across all phases |
 | **V1 Requirements** | 10 | From PROJECT.md Active section |
 | **Research Completed** | 5/5 | All research files present |
@@ -128,10 +128,11 @@
 28. **Executed plan 07-03:** Implemented core UI in Slint with timeline view
 29. **Executed plan 07-04:** Built native release executable and verified no WebView
 30. **Executed plan 07-05:** Wired UI buttons to backend callbacks (gap closure)
+31. **Executed plan 07-06:** Wired callback return data to UI properties
 
 ### What's Next
 
-1. Phase 7 (Pure Slint) complete - all 5 plans done
+1. Phase 7 (Pure Slint) complete - all 6 plans done
 2. Ready for Phase 8 (if planned)
 
 ### Notes for Next Session
@@ -142,7 +143,7 @@
 - Phase 4 (Notifications & Polish) is complete
 - Phase 5 (Data Import & Favorites) is complete
 - Phase 6 (UI Views & Frontend Polish) is complete
-- Phase 7 (Pure Slint) - all 4 plans complete (07-01 through 07-04)
+- Phase 7 (Pure Slint) - all 6 plans complete (07-01 through 07-06)
 - Phase 7 is complete
 - Completed plans:
   - 01-01: Tauri 2.0 project initialized
