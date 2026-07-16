@@ -1,5 +1,9 @@
-# Environment variables
+# Environment variables / secrets
 .env
+
+# User data (never commit)
+user_favorites.json
+user_preferences/*.json
 
 # Python
 __pycache__/
